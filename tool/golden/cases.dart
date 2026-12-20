@@ -100,8 +100,8 @@ final _profiles = [
     _iccdev('para-gamma-2.4.icc'),
     'RGB ',
     'XYZ ',
-    inputIntents: [0, 1, 3],
-    outputIntents: [1],
+    inputIntents: [0, 1, 3, 41],
+    outputIntents: [0, 1, 41],
   ),
   _Profile(
     'lcd-display',
@@ -116,8 +116,8 @@ final _profiles = [
     _iccdev('v2RgbMatrixTRC.icc'),
     'RGB ',
     'XYZ ',
-    inputIntents: [0, 1, 3],
-    outputIntents: [1],
+    inputIntents: [0, 1, 3, 41],
+    outputIntents: [0, 1, 41],
   ),
   _Profile(
     'v2-gray-trc',
@@ -240,6 +240,22 @@ final _profiles = [
     'XYZ ',
     inputIntents: [3],
     outputIntents: [3],
+  ),
+  _Profile(
+    'v2-lab-space',
+    _golden('v2-lab-space-lut16.icc'),
+    'Lab ',
+    'Lab ',
+    inputIntents: [0, 1],
+    outputIntents: [],
+  ),
+  _Profile(
+    'v2-xyz-space',
+    _golden('v2-xyz-space-lut16.icc'),
+    'XYZ ',
+    'XYZ ',
+    inputIntents: [0, 1],
+    outputIntents: [],
   ),
 ];
 
@@ -365,6 +381,22 @@ final List<GoldenCase> goldenCases = [
     GoldenStep(_golden('v4-abstract-lab.icc'), 0, isInput: true),
     const GoldenStep(_srgb, 1, isInput: false),
   ], 'RGB '),
+  // A v2 abstract lut16, alone and between two profiles.
+  GoldenCase('v2-abstract.lab', [
+    GoldenStep(_golden('v2-abstract-lab-lut16.icc'), 0, isInput: true),
+  ], 'Lab '),
+  GoldenCase('srgb-v4>v2-abstract>srgb-v4.relative', [
+    const GoldenStep(_srgb, 1, isInput: true),
+    GoldenStep(_golden('v2-abstract-lab-lut16.icc'), 0, isInput: true),
+    const GoldenStep(_srgb, 1, isInput: false),
+  ], 'RGB '),
+  // Colour space profiles whose device data are Lab or XYZ, used from the
+  // PCS through a chain (alone, iccDEV uses them from their device side).
+  for (final intent in [0, 1]) ...[
+    _chain(['srgb-v4', 'v2-lab-space'], intent),
+    _chain(['srgb-v4', 'v2-xyz-space'], intent),
+    _chain(['v2-xyz-space', 'srgb-v4'], intent),
+  ],
   GoldenCase('abstract.lab', [
     GoldenStep(_golden('v4-abstract-lab.icc'), 0, isInput: true),
   ], 'Lab '),

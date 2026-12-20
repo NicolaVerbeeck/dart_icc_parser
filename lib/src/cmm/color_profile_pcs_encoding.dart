@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:icc_parser/src/cmm/color_profile_cmm.dart';
 import 'package:icc_parser/src/cmm/color_profile_pcs.dart';
 import 'package:icc_parser/src/cmm/color_profile_transform.dart';
+import 'package:icc_parser/src/cmm/enums.dart';
 import 'package:icc_parser/src/types/color_profile_header.dart';
 import 'package:meta/meta.dart';
 
@@ -39,28 +40,40 @@ final class ColorProfilePcsEncodingTransform extends ColorProfileTransform {
 
   /// The conversion needed before [first], the first transform of a chain,
   /// or null if its input needs none.
+  ///
+  /// Only values going into the PCS side of [first], when it is used from
+  /// the PCS, are converted. A transform used to the PCS, an abstract one
+  /// included, takes device values in its own encoding, as in iccDEV: Lab
+  /// as the LUT holds it and XYZ in the u1Fixed15 range of LUTs.
   static ColorProfilePcsEncodingTransform? before(
     ColorProfileTransform first,
-  ) => _create(
-    first,
-    first.getSourceColorSpace(),
-    toInternal: true,
-    legacyLab: first.pcsAtSource && first.useLegacyPCS,
-  );
+  ) => first.isInput
+      ? null
+      : _create(
+          first,
+          first.getSourceColorSpace(),
+          toInternal: true,
+          legacyLab: first.useLegacyPCS,
+        );
 
   /// The conversion needed after [last], the last transform of a chain, or
   /// null if its output needs none.
   ///
-  /// The Lab or XYZ values a device link gives are converted like PCS
-  /// values: iccDEV's CIccXform::GetDstSpace makes no difference between a
-  /// link and any other transform used to the PCS.
+  /// The output of a transform used to the PCS is converted, as is that of
+  /// a preview transform. This includes a device link whose destination is
+  /// Lab or XYZ: iccDEV's CIccXform::GetDstSpace gives its values as PCS
+  /// values. Device values of a transform used from the PCS, such as the
+  /// Lab or XYZ data of a colour space profile, keep the encoding of the
+  /// profile.
   static ColorProfilePcsEncodingTransform? after(ColorProfileTransform last) =>
-      _create(
-        last,
-        last.getDestinationColorSpace(),
-        toInternal: false,
-        legacyLab: last.isInput && last.useLegacyPCS,
-      );
+      last.isInput || last.lutType == ColorProfileTransformLutType.preview
+      ? _create(
+          last,
+          last.getDestinationColorSpace(),
+          toInternal: false,
+          legacyLab: last.useLegacyPCS,
+        )
+      : null;
 
   static ColorProfilePcsEncodingTransform? _create(
     ColorProfileTransform transform,
