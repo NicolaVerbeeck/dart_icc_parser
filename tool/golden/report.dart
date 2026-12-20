@@ -18,18 +18,13 @@ void main(List<String> args) {
     }
     try {
       final actual = runGoldenCase(c, data);
-      final (:error, :row) = goldenError(c, actual);
-      if (error <= goldenTolerance) {
+      final mismatch = goldenError(c, actual);
+      if (mismatch.error <= goldenTolerance) {
         ++passed;
-        print('OK    ${c.id} (max ${error.toStringAsExponential(1)})');
+        print('OK    ${c.id} (max ${mismatch.error.toStringAsExponential(1)})');
       } else {
         ++failed;
-        final input = data.inputs[c.inputSpace]![row];
-        print(
-          'FAIL  ${c.id}: ${error.toStringAsExponential(2)} at '
-          '${formatRow(input)}: expected ${formatRow(c.outputs[row])}, '
-          'got ${row < actual.length ? formatRow(actual[row]) : '-'}',
-        );
+        print('FAIL  ${c.id}: ${goldenMismatch(c, data, actual, mismatch)}');
       }
     } on Object catch (e) {
       ++failed;

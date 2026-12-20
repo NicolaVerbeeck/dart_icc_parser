@@ -167,15 +167,19 @@ List<List<double>> runGoldenCase(GoldenCaseData c, GoldenData data) {
 }
 
 /// The largest difference between [actual] and the expected outputs of [c],
-/// with the row where it occurs. Infinite if the shapes differ.
+/// with the row where it occurs. Infinite if the shapes differ: row -1 when
+/// the number of rows differs, the row when its number of values differs.
 ({double error, int row}) goldenError(
   GoldenCaseData c,
   List<List<double>> actual,
 ) {
+  if (actual.length != c.outputs.length) {
+    return (error: double.infinity, row: -1);
+  }
   var worst = (error: 0.0, row: -1);
   for (var r = 0; r < c.outputs.length; ++r) {
     final expected = c.outputs[r];
-    if (r >= actual.length || actual[r].length < expected.length) {
+    if (actual[r].length != expected.length) {
       return (error: double.infinity, row: r);
     }
     for (var i = 0; i < expected.length; ++i) {
@@ -186,6 +190,23 @@ List<List<double>> runGoldenCase(GoldenCaseData c, GoldenData data) {
     }
   }
   return worst;
+}
+
+/// Describes where [actual] differs from the expected outputs of [c], for
+/// the [error] and [row] [goldenError] gave.
+String goldenMismatch(
+  GoldenCaseData c,
+  GoldenData data,
+  List<List<double>> actual,
+  ({double error, int row}) mismatch,
+) {
+  final (:error, :row) = mismatch;
+  if (row < 0) {
+    return '${actual.length} rows where iccDEV has ${c.outputs.length}';
+  }
+  final input = data.inputs[c.inputSpace]![row];
+  return 'differs from iccDEV by $error for input ${formatRow(input)}: '
+      'expected ${formatRow(c.outputs[row])}, got ${formatRow(actual[row])}';
 }
 
 /// Formats a row of values for messages.

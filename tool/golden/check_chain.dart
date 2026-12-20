@@ -79,7 +79,12 @@ Future<void> main(List<String> args) async {
     data.path,
     '3:9',
     if (linear) '0' else '1',
-    for (final s in steps) ...[s.path, '${s.intent}'],
+    // iccDEV uses D2Bx/B2Dx tags unless 10 is added to the intent; use them
+    // in both or in neither.
+    for (final s in steps) ...[
+      s.path,
+      '${options.contains('--d2b') ? s.intent : 10 + s.intent}',
+    ],
   ]);
   temp.deleteSync(recursive: true);
   final theirs = [
@@ -161,12 +166,14 @@ int _channels(String space) => switch (space) {
 
 List<List<double>> _inputs(String space) {
   final channels = _channels(space);
+  // Dense grids for few channels; for more, as many steps per channel as
+  // keep the grid within about 20000 rows, and at least 2.
   final steps = switch (channels) {
     1 => 256,
     2 => 33,
     3 => 17,
     4 => 9,
-    _ => 4,
+    _ => math.max(2, math.pow(20000, 1 / channels).floor()),
   };
   final rows = <List<double>>[];
   void walk(List<double> prefix) {

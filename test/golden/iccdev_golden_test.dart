@@ -112,6 +112,78 @@ const _knownFailures = <String, String>{
 void main() {
   final data = GoldenData.load();
 
+  group('goldenError', () {
+    GoldenCaseData golden(List<List<double>> outputs) => GoldenCaseData(
+      id: 'shape',
+      steps: const [],
+      interpolation: 'tetrahedral',
+      inputSpace: 'RGB ',
+      outputSpace: 'RGB ',
+      outputs: outputs,
+    );
+
+    test('is the largest difference for equal shapes', () {
+      final e = goldenError(
+        golden([
+          [0, 0],
+          [1, 1],
+        ]),
+        [
+          [0, 0.25],
+          [1, 1],
+        ],
+      );
+      expect(e.error, 0.25);
+      expect(e.row, 0);
+    });
+
+    test('is infinite for more or fewer values in a row', () {
+      expect(
+        goldenError(
+          golden([
+            [0, 0, 0],
+          ]),
+          [
+            [0, 0, 0, 1],
+          ],
+        ).error,
+        double.infinity,
+      );
+      expect(
+        goldenError(
+          golden([
+            [0, 0, 0],
+          ]),
+          [
+            [0, 0],
+          ],
+        ).error,
+        double.infinity,
+      );
+    });
+
+    test('is infinite, at row -1, for more or fewer rows', () {
+      expect(
+        goldenError(
+          golden([
+            [0],
+          ]),
+          [
+            [0],
+            [0],
+          ],
+        ),
+        (error: double.infinity, row: -1),
+      );
+      expect(
+        goldenError(golden([]), [
+          [0],
+        ]),
+        (error: double.infinity, row: -1),
+      );
+    });
+  });
+
   test('golden data covers every known failure', () {
     final ids = data.cases.map((c) => c.id).toSet();
     expect(_knownFailures.keys.where((id) => !ids.contains(id)), isEmpty);
@@ -121,14 +193,9 @@ void main() {
     for (final c in data.cases) {
       test(c.id, () {
         final actual = runGoldenCase(c, data);
-        final (:error, :row) = goldenError(c, actual);
-        if (error > goldenTolerance) {
-          final input = data.inputs[c.inputSpace]![row];
-          fail(
-            'Differs from iccDEV by $error for input ${formatRow(input)}: '
-            'expected ${formatRow(c.outputs[row])}, got '
-            '${row < actual.length ? formatRow(actual[row]) : 'nothing'}',
-          );
+        final mismatch = goldenError(c, actual);
+        if (mismatch.error > goldenTolerance) {
+          fail(goldenMismatch(c, data, actual, mismatch));
         }
       }, skip: _knownFailures[c.id] ?? unsupportedReason(c));
     }

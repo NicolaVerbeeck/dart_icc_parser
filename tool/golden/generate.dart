@@ -64,6 +64,7 @@ Future<void> main(List<String> args) async {
   final temp = Directory.systemTemp.createTempSync('icc_golden');
   var version = '';
   final cases = <Map<String, Object?>>[];
+  final failed = <String>[];
   for (final c in goldenCases) {
     final data = File('${temp.path}/${c.id}.txt')
       ..writeAsStringSync(_dataFile(c.inputSpace));
@@ -80,10 +81,12 @@ Future<void> main(List<String> args) async {
         'FAILED ${c.id}: exit ${result.exitCode}\n'
         '${result.stderr}${out.split('\n').take(12).join('\n')}',
       );
+      failed.add(c.id);
       continue;
     }
     if (parsed.outputs.length != goldenInputs[c.inputSpace]!.length) {
       stdout.writeln('FAILED ${c.id}: ${parsed.outputs.length} rows');
+      failed.add(c.id);
       continue;
     }
     if (version.isEmpty) {
@@ -107,6 +110,15 @@ Future<void> main(List<String> args) async {
     });
   }
   temp.deleteSync(recursive: true);
+  if (failed.isNotEmpty) {
+    // Keep the expected values as they are: a case missing from them would
+    // silently not be tested.
+    stderr.writeln(
+      '${failed.length} cases failed, expected.json is not '
+      'written: ${failed.join(', ')}',
+    );
+    exit(1);
+  }
 
   // 4: the expected values.
   File('$_goldenDir/expected.json').writeAsStringSync(_json(version, cases));
