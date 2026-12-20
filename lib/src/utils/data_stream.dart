@@ -41,8 +41,13 @@ class DataStream {
   }
 
   /// Reads [length] bytes into a [Uint8List]
+  ///
+  /// The returned list is a view on the underlying data, not a copy.
   Uint8List readBytes(int length) {
-    final value = _data.buffer.asUint8List(_offset + _position, length);
+    final start = _offset + _position;
+    // Go through the view itself rather than its buffer: [_data] does not
+    // necessarily start at the beginning of its buffer.
+    final value = Uint8List.sublistView(_data, start, start + length);
     _position += length;
     return value;
   }
