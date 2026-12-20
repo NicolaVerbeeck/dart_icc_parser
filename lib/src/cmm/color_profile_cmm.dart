@@ -131,7 +131,9 @@ class ColorProfileCmm {
   ///   CIccNamedColorCmm.
   ///
   /// [intent] applies to every profile, unless [intents] gives one per
-  /// profile.
+  /// profile. [blackPointCompensation] applies black point compensation to
+  /// every profile it can apply to: not with absolute colorimetric intent,
+  /// nor to device links and abstract profiles.
   List<ColorProfileTransformationStep> buildTransformationsFromProfiles(
     List<ColorProfile> profiles, {
     ColorProfileRenderingIntent intent = ColorProfileRenderingIntent.perceptual,
@@ -140,6 +142,7 @@ class ColorProfileCmm {
         ColorProfileInterpolation.tetrahedral,
     bool useD2BTags = false,
     bool sourceIsPcs = false,
+    bool blackPointCompensation = false,
   }) {
     if (intents != null && intents.length != profiles.length) {
       throw ArgumentError.value(
@@ -156,14 +159,22 @@ class ColorProfileCmm {
       if (profile.header.resolvedDeviceClass == DeviceClass.abstract) {
         isInput = true;
       }
+      final profileIntent = intents?[i] ?? intent;
+      final deviceClass = profile.header.resolvedDeviceClass;
       transforms.add(
         ColorProfileTransform.create(
           profile: profile,
           isInput: isInput,
-          intent: intents?[i] ?? intent,
+          intent: profileIntent,
           interpolation: interpolation,
           lutType: ColorProfileTransformLutType.color,
           useD2BTags: useD2BTags,
+          blackPointCompensation:
+              blackPointCompensation &&
+              profileIntent !=
+                  ColorProfileRenderingIntent.icAbsoluteColorimetric &&
+              deviceClass != DeviceClass.link &&
+              deviceClass != DeviceClass.abstract,
         ),
       );
       // A device link gives device values: the next profile takes them.

@@ -1,5 +1,7 @@
 ## 0.3.0 (unreleased)
 
+- Add the saturation and absolute colorimetric rendering intents. Absolute colorimetric uses the relative colorimetric tags and scales the PCS to the media white point, as in iccDEV. `ColorProfileRenderingIntent` gets a `code` with the ICC intent number
+- Add black point compensation (`blackPointCompensation` on `ColorProfileTransform.create` and `buildTransformationsFromProfiles`), ported from iccDEV's CIccApplyBPC
 - Support gray profiles: monochrome (gray TRC) profiles with an XYZ or Lab PCS in both directions, as in iccDEV, and gray LUT profiles
 - Support LUTs with 1, 2 and 5 to 15 inputs (gray, two colour and n-colour devices up to 15 inks), with multilinear CLUT interpolation
 - **Breaking**: PCS values at the ends of a chain use one encoding, whatever the profile: v4 Lab (L/100, (a+128)/255, (b+128)/255) and plain XYZ (D50 white at Y = 1). XYZ used to be scaled by 32768/65535, and lut16 profiles used the v2 Lab encoding

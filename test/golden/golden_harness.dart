@@ -124,11 +124,17 @@ String? unsupportedReason(GoldenCaseData c) {
   return null;
 }
 
-ColorProfileRenderingIntent? _intent(int code) => switch (code) {
+/// The intent of an iccApplyNamedCmm intent code, without the 40 that asks
+/// for black point compensation.
+ColorProfileRenderingIntent? _intent(int code) => switch (code % 40) {
   0 => ColorProfileRenderingIntent.perceptual,
   1 => ColorProfileRenderingIntent.icRelativeColorimetric,
+  2 => ColorProfileRenderingIntent.saturation,
+  3 => ColorProfileRenderingIntent.icAbsoluteColorimetric,
   _ => null,
 };
+
+bool _bpc(int code) => code >= 40 && code < 50;
 
 final _profiles = <String, ColorProfile>{};
 
@@ -156,6 +162,7 @@ List<List<double>> runGoldenCase(GoldenCaseData c, GoldenData data) {
             : ColorProfileInterpolation.tetrahedral,
         lutType: ColorProfileTransformLutType.color,
         useD2BTags: false,
+        blackPointCompensation: _bpc(step.intent),
       ),
   ];
   final cmm = ColorProfileCmm();
@@ -181,6 +188,7 @@ List<List<double>> runGoldenCaseFromProfiles(
         ? ColorProfileInterpolation.linear
         : ColorProfileInterpolation.tetrahedral,
     sourceIsPcs: !c.steps.first.isInput,
+    blackPointCompensation: c.steps.any((step) => _bpc(step.intent)),
   );
   return [
     for (final row in data.inputs[c.inputSpace]!)
