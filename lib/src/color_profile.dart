@@ -9,6 +9,7 @@ import 'package:icc_parser/src/types/tag/basic/color_profile_basic_tags.dart';
 import 'package:icc_parser/src/types/tag/color_profile_tag.dart';
 import 'package:icc_parser/src/types/tag/color_profile_tags.dart';
 import 'package:icc_parser/src/utils/data_stream.dart';
+import 'package:icc_parser/src/utils/md5.dart';
 import 'package:icc_parser/src/utils/signature.dart';
 import 'package:meta/meta.dart';
 
@@ -29,6 +30,17 @@ class ColorProfile {
 
   /// Creates a new color profile.
   const ColorProfile(this.stream, this.header, this.tagTable);
+
+  /// Parses a profile from its [bytes].
+  ///
+  /// Throws an [IccFormatException] when the data is not an ICC profile.
+  factory ColorProfile.parse(Uint8List bytes) => ColorProfile.fromBytes(
+    DataStream(
+      data: ByteData.sublistView(bytes),
+      length: bytes.length,
+      offset: 0,
+    ),
+  );
 
   /// Creates a new color profile by parsing it from the given [stream].
   ///
@@ -85,14 +97,29 @@ class ColorProfile {
   /// Returns `null` if the profile has no such tag. A tag of a type this
   /// library does not parse comes back as a `ColorProfileUnknownTag` holding
   /// its bytes. Throws an [IccFormatException] if the tag is malformed.
-  ColorProfileTag? findTag(ICCColorProfileTag tag) {
+  ColorProfileTag? findTag(ICCColorProfileTag tag) =>
+      findTagBySignature(tag.code);
+
+  /// Gets and parses the tag with the given [signature], such as
+  /// `0x64657363` for 'desc'; for tags [ICCColorProfileTag] does not list.
+  /// See [findTag].
+  ColorProfileTag? findTagBySignature(int signature) {
     final entry = tagTable.tags.firstWhereOrNull(
-      (element) => element.signature.value == tag.code,
+      (element) => element.signature.value == signature,
     );
     if (entry == null) return null;
-
-    return entry.read(stream);
+    // Tags are parsed once; tags that share their data share the result.
+    final cache = _tagCache[this] ??= {};
+    final key = (entry.offset.value, entry.elementSize.value);
+    return cache[key] ??= entry.read(stream);
   }
+
+  static final _tagCache = Expando<Map<(int, int), ColorProfileTag>>();
+
+  /// The signatures of the profile's tags, in the order of its tag table.
+  List<int> get tagSignatures => [
+    for (final entry in tagTable.tags) entry.signature.value,
+  ];
 
   /// The profile description ('desc' tag), in English if the profile has
   /// several languages, or null.
@@ -120,24 +147,79 @@ class ColorProfile {
       ColorProfileStandardObserver.standardObserver1931TwoDegrees;
 
   /// Writes the profile to a byte array.
+  ///
+  /// Tag data is 4-byte aligned, and tags that share their data in this
+  /// profile share it in the written one. The header is copied as it is,
+  /// except for the size and, for version 4 profiles and later, the profile
+  /// ID, which is computed again; version 2 profiles get a zero ID.
   Uint8List write() {
-    var size = 128 + 4 + tagTable.length * 12;
-    for (final tag in tagTable.tags) {
-      size += tag.elementSize.value;
+    final tags = tagTable.tags;
+    final tableEnd = 128 + 4 + tags.length * 12;
+    final placed = <(int, int), int>{};
+    final entries = <(int, int, int)>[];
+    final tagData = BytesBuilder(copy: false);
+    var next = tableEnd;
+    for (final tag in tags) {
+      final key = (tag.offset.value, tag.elementSize.value);
+      var offset = placed[key];
+      if (offset == null) {
+        offset = next;
+        placed[key] = offset;
+        stream.seek(tag.offset.value);
+        tagData.add(stream.readBytes(tag.elementSize.value));
+        next += tag.elementSize.value;
+        final padding = (4 - next % 4) % 4;
+        tagData.add(Uint8List(padding));
+        next += padding;
+      }
+      entries.add((tag.signature.value, offset, tag.elementSize.value));
     }
-    final data = ByteData(size);
-    header.toBytes(data, 0);
 
-    tagTable.toBytes(data, 128);
-    var offset = 128 + 4 + tagTable.length * 12;
-    for (final tag in tagTable.tags) {
-      stream.seek(tag.offset.value);
-      final list = stream.readBytes(tag.elementSize.value);
-      data.buffer.asUint8List(offset, tag.elementSize.value).setAll(0, list);
-      offset += tag.elementSize.value;
+    final bytes = Uint8List(next);
+    stream.seek(0);
+    bytes.setRange(0, 128, stream.readBytes(128));
+    final data = ByteData.sublistView(bytes)
+      ..setUint32(0, next)
+      ..setUint32(128, entries.length);
+    for (var i = 0; i < entries.length; ++i) {
+      final (signature, offset, size) = entries[i];
+      data
+        ..setUint32(132 + i * 12, signature)
+        ..setUint32(136 + i * 12, offset)
+        ..setUint32(140 + i * 12, size);
     }
-    data.setUint32(0, offset); // Update total size
+    bytes.setRange(tableEnd, next, tagData.takeBytes());
 
-    return Uint8List.view(data.buffer);
+    bytes.fillRange(84, 100, 0);
+    if (!isVersion2) {
+      bytes.setRange(84, 100, computeProfileId(bytes));
+    }
+    return bytes;
+  }
+
+  /// The profile ID of the profile in [bytes], as ICC.1:2022 7.2.18
+  /// defines it: the MD5 digest of the profile with its flags, rendering
+  /// intent and profile ID fields set to zero.
+  static Uint8List computeProfileId(Uint8List bytes) {
+    final copy = Uint8List.fromList(bytes)
+      ..fillRange(44, 48, 0)
+      ..fillRange(64, 68, 0)
+      ..fillRange(84, 100, 0);
+    return md5(copy);
+  }
+
+  /// Whether the profile ID in the header matches the profile's data. A
+  /// profile without an ID (all zero) has none to check: null.
+  bool? get hasValidProfileId {
+    if (header.profileID.every((b) => b == 0)) return null;
+    final size = header.size.value;
+    stream.seek(0);
+    final id = computeProfileId(
+      stream.readBytes(size <= stream.length ? size : stream.length),
+    );
+    for (var i = 0; i < 16; ++i) {
+      if (id[i] != header.profileID[i]) return false;
+    }
+    return true;
   }
 }
