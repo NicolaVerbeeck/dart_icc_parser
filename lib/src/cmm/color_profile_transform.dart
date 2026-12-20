@@ -12,6 +12,8 @@ import 'package:icc_parser/src/types/tag/color_profile_tag.dart';
 import 'package:icc_parser/src/types/tag/color_profile_tag_type.dart';
 import 'package:icc_parser/src/types/tag/color_profile_tags.dart';
 import 'package:icc_parser/src/types/tag/lut/color_profile_mbb.dart';
+import 'package:icc_parser/src/types/tag/lut/color_profile_tag_lut16.dart';
+import 'package:icc_parser/src/types/tag/lut/color_profile_tag_lut8.dart';
 import 'package:meta/meta.dart';
 
 /// A color space transformation holder based on a [ColorProfile].
@@ -151,9 +153,25 @@ abstract class ColorProfileTransform {
   bool get isAbstract =>
       profile.header.resolvedDeviceClass == DeviceClass.abstract;
 
+  /// lut8 and lut16 tags apply their matrix to XYZ input only.
+  static ColorProfileMBB _forInputSpace(
+    ColorProfileMBB tag,
+    ColorSpaceSignature space,
+  ) {
+    if (space != ColorSpaceSignature.icSigXYZData || tag.matrix != null) {
+      return tag;
+    }
+    return switch (tag) {
+      final ColorProfileTagLut16 lut => lut.withXyzInput(),
+      final ColorProfileTagLut8 lut => lut.withXyzInput(),
+      _ => tag,
+    };
+  }
+
   static ColorProfileTransform _createTransformFromTypeAndTag({
     required ColorProfileTransformType type,
     required ColorProfileTag tag,
+    required ColorSpaceSignature tagInputSpace,
     required ColorProfile profile,
     required bool doAdjustPCS,
     required bool isInput,
@@ -163,10 +181,11 @@ abstract class ColorProfileTransform {
     required Float64List? pcsOffset,
     required ColorProfileInterpolation interpolation,
   }) {
+    final lut = _forInputSpace(tag as ColorProfileMBB, tagInputSpace);
     switch (type) {
       case ColorProfileTransformType.transform3D:
         return ColorProfileTransform3DLut.fromTag(
-          tag: tag as ColorProfileMBB,
+          tag: lut,
           profile: profile,
           doAdjustPCS: doAdjustPCS,
           isInput: isInput,
@@ -176,7 +195,7 @@ abstract class ColorProfileTransform {
         );
       case ColorProfileTransformType.transform4D:
         return ColorProfileTransform4DLut.fromTag(
-          tag: tag as ColorProfileMBB,
+          tag: lut,
           profile: profile,
           doAdjustPCS: doAdjustPCS,
           isInput: isInput,
@@ -264,6 +283,7 @@ abstract class ColorProfileTransform {
       return _createTransformFromTypeAndTag(
         type: transformType,
         tag: tag,
+        tagInputSpace: profile.header.resolvedColorSpace,
         profile: profile,
         doAdjustPCS: params.adjustPCS,
         isInput: isInput,
@@ -326,6 +346,7 @@ abstract class ColorProfileTransform {
         return _createTransformFromTypeAndTag(
           type: ColorProfileTransformType.transform3D,
           tag: tag,
+          tagInputSpace: resolveColorSpaceSignature(profile.header.pcs),
           profile: profile,
           doAdjustPCS: params.adjustPCS,
           isInput: isInput,

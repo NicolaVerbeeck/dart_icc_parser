@@ -1,3 +1,12 @@
+## 0.3.0 (unreleased)
+
+- Fix lutAtoB/lutBtoA tags (`mAB `/`mBA `) reading their M curves as B curves: every v4 LUT with M curves, such as relative colorimetric sRGB v4, gave wrong colours
+- Fix the alignment of the 4th and later curves of a lutAtoB/lutBtoA curve set
+- Fix 4 input LUTs: a lutAtoB CMYK input crashed, and lut8/lut16 kept only 3 of the CLUT outputs (CMYK to CMYK device links lost K)
+- Fix 3 input LUTs with fewer than 3 outputs (Lab to gray) crashing
+- Apply the lut8/lut16 matrix to XYZ input, as the ICC specification says
+- Fix a debug-mode assertion for a v2 CMYK profile alone in perceptual intent
+
 ## 0.2.0
 
 - Export more classes, update documentation. Fixes #20

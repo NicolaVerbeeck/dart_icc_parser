@@ -29,7 +29,26 @@ final class ColorProfileTagLut16 extends ColorProfileMBB {
     required super.bCurves,
     required super.clut,
     required this.xyzMatrix,
-  }) : super(isInputMatrix: true, mCurves: null, matrix: null);
+    ColorProfileMatrix? matrix,
+    List<ColorProfileCurve>? mCurves,
+  }) : super(isInputMatrix: true, mCurves: mCurves, matrix: matrix);
+
+  /// Returns this tag set up for XYZ input. The matrix of a lut16 tag
+  /// applies to XYZ input only, before the input tables: matrix, input
+  /// tables, CLUT, output tables. The input tables therefore move behind the
+  /// matrix, as M curves, as iccDEV does in CIccTagLut16::SetColorSpaces.
+  ColorProfileTagLut16 withXyzInput() {
+    return ColorProfileTagLut16(
+      inputChannelCount: inputChannelCount,
+      outputChannelCount: outputChannelCount,
+      aCurves: aCurves,
+      bCurves: null,
+      mCurves: bCurves,
+      matrix: ColorProfileMatrix.withoutOffsets(xyzMatrix),
+      clut: clut,
+      xyzMatrix: xyzMatrix,
+    );
+  }
 
   factory ColorProfileTagLut16.fromBytes(DataStream data) {
     final signature = data.readUnsigned32Number();

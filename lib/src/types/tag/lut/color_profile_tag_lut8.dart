@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:icc_parser/src/error.dart';
+import 'package:icc_parser/src/types/color_profile_matrix.dart';
 import 'package:icc_parser/src/types/tag/clut/color_profile_clut.dart';
 import 'package:icc_parser/src/types/tag/color_profile_tag_type.dart';
 import 'package:icc_parser/src/types/tag/curve/color_profile_curve.dart';
@@ -27,7 +28,26 @@ final class ColorProfileTagLut8 extends ColorProfileMBB {
     required super.bCurves,
     required super.clut,
     required this.xyzMatrix,
-  }) : super(isInputMatrix: true, mCurves: null, matrix: null);
+    ColorProfileMatrix? matrix,
+    List<ColorProfileCurve>? mCurves,
+  }) : super(isInputMatrix: true, mCurves: mCurves, matrix: matrix);
+
+  /// Returns this tag set up for XYZ input. The matrix of a lut8 tag
+  /// applies to XYZ input only, before the input tables: matrix, input
+  /// tables, CLUT, output tables. The input tables therefore move behind the
+  /// matrix, as M curves, as iccDEV does in CIccTagLut8::SetColorSpaces.
+  ColorProfileTagLut8 withXyzInput() {
+    return ColorProfileTagLut8(
+      inputChannelCount: inputChannelCount,
+      outputChannelCount: outputChannelCount,
+      aCurves: aCurves,
+      bCurves: null,
+      mCurves: bCurves,
+      matrix: ColorProfileMatrix.withoutOffsets(xyzMatrix),
+      clut: clut,
+      xyzMatrix: xyzMatrix,
+    );
+  }
 
   factory ColorProfileTagLut8.fromBytes(DataStream data) {
     final signature = data.readUnsigned32Number();

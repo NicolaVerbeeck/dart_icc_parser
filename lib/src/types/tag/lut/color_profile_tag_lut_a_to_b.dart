@@ -79,7 +79,7 @@ class ColorProfileTagLutAToB extends ColorProfileMBB {
       bCurves = _readCurves(
         data,
         end: end,
-        nextOffset: offsetToMatrix,
+        alignment: offsetToFirstBCurve,
         channelCount: isInputMatrix
             ? inputChannelCount.value
             : outputChannelCount.value,
@@ -92,17 +92,16 @@ class ColorProfileTagLutAToB extends ColorProfileMBB {
     }
     if (offsetToFirstMCurve != 0) {
       data.seek(start + offsetToFirstMCurve);
-      bCurves = _readCurves(
+      mCurves = _readCurves(
         data,
         end: end,
-        nextOffset: offsetToCLUT,
+        alignment: offsetToFirstMCurve,
         channelCount: isInputMatrix
             ? inputChannelCount.value
             : outputChannelCount.value,
       );
     }
     if (offsetToCLUT != 0) {
-      // Line 3910
       data.seek(start + offsetToCLUT);
       clut = ColorProfileCLUT.fromBytesWithHeader(
         data,
@@ -116,7 +115,7 @@ class ColorProfileTagLutAToB extends ColorProfileMBB {
       aCurves = _readCurves(
         data,
         end: end,
-        nextOffset: offsetToFirstACurve,
+        alignment: offsetToFirstACurve,
         channelCount: !isInputMatrix
             ? inputChannelCount.value
             : outputChannelCount.value,
@@ -134,25 +133,25 @@ class ColorProfileTagLutAToB extends ColorProfileMBB {
     );
   }
 
+  /// Reads [channelCount] curves. Each curve starts on a 4 byte boundary,
+  /// counted like [alignment], the offset of the first curve in the tag.
   static List<ColorProfileCurve>? _readCurves(
     DataStream data, {
     required int end,
     required int channelCount,
-    required int nextOffset,
+    required int alignment,
   }) {
     if (channelCount == 0) return null;
 
-    final bCurves = List<ColorProfileCurve>.generate(channelCount, (i) {
+    return List<ColorProfileCurve>.generate(channelCount, (i) {
       final curve = ColorProfileCurve.fromBytes(
         data,
         size: end - data.position,
       );
-      if (i + i < channelCount) {
-        data.sync32(nextOffset);
+      if (i + 1 < channelCount) {
+        data.sync32(alignment);
       }
       return curve;
     });
-
-    return bCurves;
   }
 }
