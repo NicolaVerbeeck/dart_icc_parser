@@ -252,7 +252,9 @@ const _intentNames = {
   3: 'absolute',
   20: 'preview-perceptual',
   21: 'preview-relative',
+  23: 'preview-absolute',
   30: 'gamut',
+  33: 'gamut-absolute',
   40: 'perceptual-bpc',
   41: 'relative-bpc',
 };
@@ -409,6 +411,26 @@ final List<GoldenCase> goldenCases = [
   GoldenCase('srgb-v4>v4-cmyk-mab.gamut', [
     const GoldenStep(_srgb, 1, isInput: true),
     GoldenStep(_golden('v4-cmyk-mab.icc'), 30, isInput: true),
+  ], 'RGB '),
+  // Absolute colorimetric preview and gamut: the paper white of the
+  // printer profile is not D50, so the PCS is scaled before and after.
+  GoldenCase('srgb-v4>v4-cmyk-mab.preview-absolute>srgb-v4.relative', [
+    const GoldenStep(_srgb, 1, isInput: true),
+    GoldenStep(_golden('v4-cmyk-mab.icc'), 23, isInput: false),
+    const GoldenStep(_srgb, 1, isInput: false),
+  ], 'RGB '),
+  GoldenCase('v4-cmyk-mab.preview-absolute', [
+    GoldenStep(_golden('v4-cmyk-mab.icc'), 23, isInput: false),
+  ], 'Lab '),
+  GoldenCase('v4-cmyk-mab.preview-relative', [
+    GoldenStep(_golden('v4-cmyk-mab.icc'), 21, isInput: false),
+  ], 'Lab '),
+  const GoldenCase('japancolor.gamut-absolute', [
+    GoldenStep(_japan, 33, isInput: true),
+  ], 'Lab '),
+  GoldenCase('srgb-v4>v4-cmyk-mab.gamut-absolute', [
+    const GoldenStep(_srgb, 1, isInput: true),
+    GoldenStep(_golden('v4-cmyk-mab.icc'), 33, isInput: true),
   ], 'RGB '),
   GoldenCase('srgb-v4>v4-cmyk-mab.preview>srgb-v4.relative', [
     const GoldenStep(_srgb, 1, isInput: true),
