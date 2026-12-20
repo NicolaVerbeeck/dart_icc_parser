@@ -61,6 +61,29 @@ void main() {
     }
   });
 
+  // lab-to-xyz-noclip.cpp
+  group('Lab to XYZ follows the CIE linear segment without clipping', () {
+    test('the inverse cube root stays linear below the knee', () {
+      expect(
+        ColorProfilePCSUtils.icICubeth(0),
+        closeTo(-(16 / 116) / 7.787037037037037, 1e-12),
+      );
+    });
+
+    test('L* 0 with b* 50 gives a negative Z and converts back', () {
+      final lab = Float64List.fromList([0, 0, 50]);
+      final xyz = Float64List(3);
+      ColorProfilePCSUtils.icLabToXYZ(xyz, lab: lab);
+      expect(xyz[2], lessThan(0));
+
+      final back = Float64List(3);
+      ColorProfilePCSUtils.icXYZtoLab(back, xyz: xyz);
+      for (var i = 0; i < 3; ++i) {
+        expect(back[i], closeTo(lab[i], 1e-9));
+      }
+    });
+  });
+
   // v2-legacy-pcs.cpp, groups 1 and 2.
   group('v2 legacy PCS encoding', () {
     test('only lut16 uses the legacy encoding', () {

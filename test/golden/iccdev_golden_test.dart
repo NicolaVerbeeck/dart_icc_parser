@@ -13,17 +13,10 @@ const _pcs =
     'black point mapping), not v4 Lab and plain XYZ';
 const _gray = 'gray (monochrome TRC) profiles are not supported';
 const _nd = 'LUTs with 1, 2 or 5 and more inputs are not supported';
-const _noClip =
-    'Lab to XYZ clamps below the CIE linear segment, as iccDEV '
-    'did before its #3088';
-const _perceptual =
-    'matrix/TRC transforms get the v2 perceptual black point '
-    'scaling';
 
 /// Cases this library does not match yet, with the expected cause. Each fix
 /// removes its entries.
 const _knownFailures = <String, String>{
-  'japancolor.toPcs.perceptual': _noClip,
   'japancolor.toPcs.relative': _pcs,
   'gamma-1.0000000000.toPcs.relative': _pcs,
   'gamma-1.796875.toPcs.relative': _pcs,
@@ -60,7 +53,6 @@ const _knownFailures = <String, String>{
   'v2-rgb-matrix-trc.fromPcs.relative': _pcs,
   'v2-gray-trc.fromPcs.relative': _gray,
   'v2-gray-trc-lab.fromPcs.relative': _gray,
-  'v2-rgb-lut8.fromPcs.perceptual': _pcs,
   'v2-cmyk-lut16.fromPcs.perceptual': _pcs,
   'v2-cmyk-lut16.fromPcs.relative': _pcs,
   'v4-gray-trc.fromPcs.relative': _gray,
@@ -70,11 +62,8 @@ const _knownFailures = <String, String>{
   'v4-rgb-mab-xyz.fromPcs.perceptual': _pcs,
   'v2-6clr-lut16.fromPcs.perceptual': _pcs,
   'v2-6clr-lut16.fromPcs.relative': _pcs,
-  'japancolor.toPcs.perceptual.linear': _noClip,
   'v2-6clr-lut16.toPcs.perceptual.linear': _nd,
   'v4-gray-lut.toPcs.perceptual.linear': _nd,
-  'japancolor>srgb-v4.perceptual': _noClip,
-  'para-gamma-2.4>v2-cmyk-lut16.perceptual': _perceptual,
   'v2-gray-trc>srgb-v4.relative': _gray,
   'v4-gray-trc>v4-gray-trc-lab.relative': _gray,
   'japancolor>v2-gray-trc-lab.relative': _gray,

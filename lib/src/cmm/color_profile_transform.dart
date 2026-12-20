@@ -237,7 +237,7 @@ abstract class ColorProfileTransform {
           final params = _begin(
             intent: intent,
             profile: profile,
-            hasPerceptualHandling: true,
+            hasPerceptualHandling: false,
             isInput: isInput,
           );
           return ColorProfileTransformMatrixTRC.create(
@@ -316,7 +316,7 @@ abstract class ColorProfileTransform {
         final params = _begin(
           intent: intent,
           profile: profile,
-          hasPerceptualHandling: true,
+          hasPerceptualHandling: false,
           isInput: isInput,
         );
         return ColorProfileTransformMatrixTRC.create(

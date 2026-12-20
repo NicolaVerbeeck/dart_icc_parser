@@ -49,7 +49,7 @@ final class ColorProfileTransformMatrixTRC extends ColorProfileTransform {
 
     xyz = _getColumn(profile, ICCColorProfileTag.icSigGreenMatrixColumnTag);
     if (xyz == null) {
-      throw MissingTagException(ICCColorProfileTag.icSigRedMatrixColumnTag);
+      throw MissingTagException(ICCColorProfileTag.icSigGreenMatrixColumnTag);
     }
     matrix.m01 = xyz.xyz[0].x.value;
     matrix.m11 = xyz.xyz[0].y.value;
@@ -57,7 +57,7 @@ final class ColorProfileTransformMatrixTRC extends ColorProfileTransform {
 
     xyz = _getColumn(profile, ICCColorProfileTag.icSigBlueMatrixColumnTag);
     if (xyz == null) {
-      throw MissingTagException(ICCColorProfileTag.icSigRedMatrixColumnTag);
+      throw MissingTagException(ICCColorProfileTag.icSigBlueMatrixColumnTag);
     }
     matrix.m02 = xyz.xyz[0].x.value;
     matrix.m12 = xyz.xyz[0].y.value;
@@ -67,6 +67,10 @@ final class ColorProfileTransformMatrixTRC extends ColorProfileTransform {
       curves.add(_getCurve(profile, ICCColorProfileTag.icSigRedTRCTag));
       curves.add(_getCurve(profile, ICCColorProfileTag.icSigGreenTRCTag));
       curves.add(_getCurve(profile, ICCColorProfileTag.icSigBlueTRCTag));
+      // Matrix/TRC profiles connect through XYZ only (ICC.1:2022 8.3.3).
+      if (profile.header.pcs.value != ColorSpaceSignature.icSigXYZData.code) {
+        throw const BadSpaceLinkException();
+      }
     } else {
       if (profile.header.pcs.value != ColorSpaceSignature.icSigXYZData.code) {
         throw const BadSpaceLinkException();

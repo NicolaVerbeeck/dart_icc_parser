@@ -1,5 +1,9 @@
 ## 0.3.0 (unreleased)
 
+- **Breaking**: `ColorProfileCmm.buildTransformations` no longer takes `usePCSConversions`. Setting it fed XYZ values to Lab profiles and the other way around; PCS conversions are now always made, as in iccDEV
+- Lab to XYZ no longer clamps below the CIE linear segment: very dark saturated colours (for example L* 0 with b* > 0) keep their hue through a Lab to XYZ connection. iccDEV made the same change in its #3088
+- Matrix/TRC profiles get the perceptual reference black in perceptual intent whatever their version, as in iccDEV (they have no perceptual rendering of their own)
+- A matrix/TRC profile with a Lab PCS is refused in both directions (`BadSpaceLinkException`); a missing green or blue colorant is reported as such
 - Fix lutAtoB/lutBtoA tags (`mAB `/`mBA `) reading their M curves as B curves: every v4 LUT with M curves, such as relative colorimetric sRGB v4, gave wrong colours
 - Fix the alignment of the 4th and later curves of a lutAtoB/lutBtoA curve set
 - Fix 4 input LUTs: a lutAtoB CMYK input crashed, and lut8/lut16 kept only 3 of the CLUT outputs (CMYK to CMYK device links lost K)

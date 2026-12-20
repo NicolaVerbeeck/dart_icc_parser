@@ -23,10 +23,12 @@ class ColorProfileCmm {
   }
 
   /// Build a list of transformation steps from the given list of transforms.
+  ///
+  /// Where two transforms meet in the PCS, a step converts between their
+  /// PCS encodings (Lab and XYZ, v2 and v4 Lab).
   List<ColorProfileTransformationStep> buildTransformations(
-    List<ColorProfileTransform> transformations, {
-    bool usePCSConversions = false,
-  }) {
+    List<ColorProfileTransform> transformations,
+  ) {
     assert(transformations.isNotEmpty);
 
     if (transformations.length == 1) {
@@ -49,9 +51,8 @@ class ColorProfileCmm {
       final last = holders[i - 1];
       final next = holders[i];
 
-      if (!usePCSConversions &&
-          (isSpaceColorimetricPCS(last.transform.getDestinationColorSpace()) ||
-              isSpaceColorimetricPCS(next.transform.getSourceColorSpace()))) {
+      if (isSpaceColorimetricPCS(last.transform.getDestinationColorSpace()) ||
+          isSpaceColorimetricPCS(next.transform.getSourceColorSpace())) {
         last.useDestinationPCSConversion = false;
         next.useSourcePCSConversion = false;
 
