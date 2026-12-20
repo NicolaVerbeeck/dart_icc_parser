@@ -14,15 +14,13 @@ class DataStream {
   /// directly manipulate this value.
   int get position => _position;
 
-  /// Creates a new data stream from the given [data] with the given [length]
-  /// and [offset].
+  /// Creates a new data stream from the given [_data] with the given [_length]
+  /// and [_offset].
   DataStream({
-    required ByteData data,
-    required int length,
-    required int offset,
-  })  : _data = data,
-        _length = length,
-        _offset = offset;
+    required this._data,
+    required this._length,
+    required this._offset,
+  });
 
   /// Seeks to the requested [position] in the data stream. The position must
   /// be greater than or equal to 0 and less than the length of the data stream.
@@ -54,24 +52,30 @@ class DataStream {
 
   /// Reads an [Unsigned64Number]
   Unsigned64Number readUnsigned64Number() {
-    final value =
-        Unsigned64Number.fromBytes(_data, offset: _offset + _position);
+    final value = Unsigned64Number.fromBytes(
+      _data,
+      offset: _offset + _position,
+    );
     _position += 8;
     return value;
   }
 
   /// Reads an [Unsigned32Number]
   Unsigned32Number readUnsigned32Number() {
-    final value =
-        Unsigned32Number.fromBytes(_data, offset: _offset + _position);
+    final value = Unsigned32Number.fromBytes(
+      _data,
+      offset: _offset + _position,
+    );
     _position += 4;
     return value;
   }
 
   /// Reads an [Unsigned16Number]
   Unsigned16Number readUnsigned16Number() {
-    final value =
-        Unsigned16Number.fromBytes(_data, offset: _offset + _position);
+    final value = Unsigned16Number.fromBytes(
+      _data,
+      offset: _offset + _position,
+    );
     _position += 2;
     return value;
   }
@@ -85,8 +89,10 @@ class DataStream {
 
   /// Reads a [Signed15Fixed16Number]
   Signed15Fixed16Number readSigned15Fixed16Number() {
-    final value =
-        Signed15Fixed16Number.fromBytes(_data, offset: _offset + _position);
+    final value = Signed15Fixed16Number.fromBytes(
+      _data,
+      offset: _offset + _position,
+    );
     _position += 4;
     return value;
   }

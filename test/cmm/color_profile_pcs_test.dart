@@ -14,7 +14,10 @@ void main() {
 
       final check = Float64List(3);
       ColorProfilePCSUtils.lab2ToLab4(
-          source: source, dest: check, noClip: true);
+        source: source,
+        dest: check,
+        noClip: true,
+      );
       ColorProfilePCSUtils.labToXyz(source: check, dest: check, noClip: true);
 
       expect(dest, check);
@@ -27,7 +30,10 @@ void main() {
 
       final check = Float64List(3);
       ColorProfilePCSUtils.lab2ToLab4(
-          source: source, dest: check, noClip: false);
+        source: source,
+        dest: check,
+        noClip: false,
+      );
       ColorProfilePCSUtils.labToXyz(source: check, dest: check, noClip: false);
 
       expect(dest, check);
@@ -51,7 +57,10 @@ void main() {
       final dest = Float64List(3);
 
       ColorProfilePCSUtils.lab2ToLab4(
-          source: source, dest: dest, noClip: false);
+        source: source,
+        dest: dest,
+        noClip: false,
+      );
 
       final step1 = threeDoubles(
         (source[0] * 65535.0 / 65280.0).clamp(0, 1),
@@ -173,10 +182,12 @@ void main() {
       final icD50XYZ = threeDoubles(0.9642, 1.0000, 0.8249);
       final check = Float64List(3);
       final fy = (pixelCopy[0] + 16.0) / 116.0;
-      check[0] = ColorProfilePCSUtils.icICubeth(pixelCopy[1] / 500.0 + fy) *
+      check[0] =
+          ColorProfilePCSUtils.icICubeth(pixelCopy[1] / 500.0 + fy) *
           icD50XYZ[0];
       check[1] = ColorProfilePCSUtils.icICubeth(fy) * icD50XYZ[1];
-      check[2] = ColorProfilePCSUtils.icICubeth(fy - pixelCopy[2] / 200.0) *
+      check[2] =
+          ColorProfilePCSUtils.icICubeth(fy - pixelCopy[2] / 200.0) *
           icD50XYZ[2];
 
       expect(pixel, check);
@@ -218,13 +229,17 @@ void main() {
     });
     test('icCubeth', () {
       expect(ColorProfilePCSUtils.icCubeth(27), 3);
-      expect(ColorProfilePCSUtils.icCubeth(0.007856),
-          7.787037037037037037037037037037 * 0.007856 + 16.0 / 116.0);
+      expect(
+        ColorProfilePCSUtils.icCubeth(0.007856),
+        7.787037037037037037037037037037 * 0.007856 + 16.0 / 116.0,
+      );
     });
     test('icICubeth', () {
       expect(ColorProfilePCSUtils.icICubeth(3), 27);
-      expect(ColorProfilePCSUtils.icICubeth(0.1479310345),
-          (0.1479310345 - 16.0 / 116.0) / 7.787037037037037037037037037037);
+      expect(
+        ColorProfilePCSUtils.icICubeth(0.1479310345),
+        (0.1479310345 - 16.0 / 116.0) / 7.787037037037037037037037037037,
+      );
       expect(ColorProfilePCSUtils.icICubeth(0.12), 0);
     });
     test('icXyzToPcs', () {

@@ -14,8 +14,9 @@ void main() {
     final curveKind = parametric ? 'parametric' : 'sampled';
 
     group('sRGB matrix/TRC profile with $curveKind curves', () {
-      final profile =
-          _parse(_buildSrgbMatrixTrcProfile(parametric: parametric));
+      final profile = _parse(
+        _buildSrgbMatrixTrcProfile(parametric: parametric),
+      );
       final cmm = ColorProfileCmm();
       final toPcs = cmm.buildTransformations([_transform(profile, true)]);
       final fromPcs = cmm.buildTransformations([_transform(profile, false)]);
@@ -42,10 +43,11 @@ void main() {
         for (final (gray, y) in [
           (0.25, 0.0509),
           (0.5, 0.2140),
-          (0.75, 0.5225)
+          (0.75, 0.5225),
         ]) {
           final xyz = _decode(
-              cmm.apply(toPcs, Float64List.fromList([gray, gray, gray])));
+            cmm.apply(toPcs, Float64List.fromList([gray, gray, gray])),
+          );
           expect(xyz[1], closeTo(y, 1e-3), reason: '$gray');
         }
       });
@@ -59,8 +61,10 @@ void main() {
           [0.9, 0.1, 0.4],
           [0.02, 0.5, 0.98],
         ]) {
-          final back =
-              cmm.apply(fromPcs, cmm.apply(toPcs, Float64List.fromList(rgb)));
+          final back = cmm.apply(
+            fromPcs,
+            cmm.apply(toPcs, Float64List.fromList(rgb)),
+          );
           for (var i = 0; i < 3; ++i) {
             expect(back[i], closeTo(rgb[i], 1e-3), reason: '$rgb[$i]');
           }
@@ -89,12 +93,12 @@ ColorProfileTransform _transform(ColorProfile profile, bool isInput) =>
     );
 
 ColorProfile _parse(Uint8List bytes) => ColorProfile.fromBytes(
-      DataStream(
-        data: ByteData.sublistView(bytes),
-        length: bytes.length,
-        offset: 0,
-      ),
-    );
+  DataStream(
+    data: ByteData.sublistView(bytes),
+    length: bytes.length,
+    offset: 0,
+  ),
+);
 
 /// The PCS XYZ is encoded: the value 1.0 is stored as 32768 / 65535.
 Float64List _decode(Float64List pcs) =>

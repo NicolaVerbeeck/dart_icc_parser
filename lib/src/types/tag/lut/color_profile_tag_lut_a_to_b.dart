@@ -23,9 +23,7 @@ class ColorProfileTagLutAToB extends ColorProfileMBB {
     required super.bCurves,
     required super.mCurves,
     bool isInputMatrix = _isInputMatrix,
-  }) : super(
-          isInputMatrix: isInputMatrix,
-        );
+  }) : super(isInputMatrix: isInputMatrix);
 
   factory ColorProfileTagLutAToB.fromBytes(
     DataStream data, {
@@ -51,7 +49,9 @@ class ColorProfileTagLutAToB extends ColorProfileMBB {
     final signature = data.readUnsigned32Number();
     if (signature.value != type.code) {
       throw InvalidSignatureException(
-          expected: type.code, got: signature.value);
+        expected: type.code,
+        got: signature.value,
+      );
     }
 
     // 4 reserved bytes
@@ -80,8 +80,9 @@ class ColorProfileTagLutAToB extends ColorProfileMBB {
         data,
         end: end,
         nextOffset: offsetToMatrix,
-        channelCount:
-            isInputMatrix ? inputChannelCount.value : outputChannelCount.value,
+        channelCount: isInputMatrix
+            ? inputChannelCount.value
+            : outputChannelCount.value,
       );
     }
     if (offsetToMatrix != 0) {
@@ -95,8 +96,9 @@ class ColorProfileTagLutAToB extends ColorProfileMBB {
         data,
         end: end,
         nextOffset: offsetToCLUT,
-        channelCount:
-            isInputMatrix ? inputChannelCount.value : outputChannelCount.value,
+        channelCount: isInputMatrix
+            ? inputChannelCount.value
+            : outputChannelCount.value,
       );
     }
     if (offsetToCLUT != 0) {
@@ -115,8 +117,9 @@ class ColorProfileTagLutAToB extends ColorProfileMBB {
         data,
         end: end,
         nextOffset: offsetToFirstACurve,
-        channelCount:
-            !isInputMatrix ? inputChannelCount.value : outputChannelCount.value,
+        channelCount: !isInputMatrix
+            ? inputChannelCount.value
+            : outputChannelCount.value,
       );
     }
 
@@ -139,17 +142,16 @@ class ColorProfileTagLutAToB extends ColorProfileMBB {
   }) {
     if (channelCount == 0) return null;
 
-    final bCurves = List<ColorProfileCurve>.generate(
-      channelCount,
-      (i) {
-        final curve =
-            ColorProfileCurve.fromBytes(data, size: end - data.position);
-        if (i + i < channelCount) {
-          data.sync32(nextOffset);
-        }
-        return curve;
-      },
-    );
+    final bCurves = List<ColorProfileCurve>.generate(channelCount, (i) {
+      final curve = ColorProfileCurve.fromBytes(
+        data,
+        size: end - data.position,
+      );
+      if (i + i < channelCount) {
+        data.sync32(nextOffset);
+      }
+      return curve;
+    });
 
     return bCurves;
   }

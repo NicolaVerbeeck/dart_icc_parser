@@ -41,11 +41,7 @@ class ColorProfile {
 
   /// Gets the XYZ values of the profile's illuminant.
   List<Signed15Fixed16Number> getNormIlluminantXYZ() {
-    return [
-      header.illuminant.x,
-      header.illuminant.y,
-      header.illuminant.z,
-    ];
+    return [header.illuminant.x, header.illuminant.y, header.illuminant.z];
   }
 
   @override
@@ -60,8 +56,9 @@ class ColorProfile {
   /// Note that not all tags are supported yet and will throw an exception of
   /// it cannot be parsed
   ColorProfileTag? findTag(ICCColorProfileTag tag) {
-    final entry = tagTable.tags
-        .firstWhereOrNull((element) => element.signature.value == tag.code);
+    final entry = tagTable.tags.firstWhereOrNull(
+      (element) => element.signature.value == tag.code,
+    );
     if (entry == null) return null;
 
     return entry.read(stream);

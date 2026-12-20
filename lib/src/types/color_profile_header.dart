@@ -214,9 +214,7 @@ DeviceClass resolveDeviceClass(Unsigned32Number deviceClass) {
 }
 
 /// Resolves the color space from the raw [colorSpace] value.
-ColorSpaceSignature resolveColorSpaceSignature(
-  Unsigned32Number colorSpace,
-) {
+ColorSpaceSignature resolveColorSpaceSignature(Unsigned32Number colorSpace) {
   final rawValue = colorSpace.value;
   return ColorSpaceSignature.values.firstWhere(
     (element) => element.code == rawValue,
@@ -241,8 +239,7 @@ enum DeviceClass {
   colorSpace(0x73706163),
   abstract(0x61627374),
   namedColor(0x6E6D636C),
-  unknown(0),
-  ;
+  unknown(0);
 
   final int code;
 
@@ -336,8 +333,7 @@ enum ColorSpaceSignature {
   icSigNChannelData(0x6e630000, -1),
 
   /// "mc0000"
-  icSigSrcMCSChannelData(0x6d630000, -1),
-  ;
+  icSigSrcMCSChannelData(0x6d630000, -1);
 
   /// The raw spec identifier
   final int code;
@@ -367,8 +363,7 @@ enum PlatformSignature {
   undefined(0),
 
   /// Not found
-  unknown(-1),
-  ;
+  unknown(-1);
 
   /// The raw spec identifier
   final int code;

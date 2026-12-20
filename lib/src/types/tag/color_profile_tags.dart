@@ -155,8 +155,7 @@ enum ICCColorProfileTag {
   icSigViewingCondDescTag(0x76756564),
 
   /// 'view'
-  icSigViewingConditionsTag(0x76696577),
-  ;
+  icSigViewingConditionsTag(0x76696577);
 
   final int code;
 
@@ -166,10 +165,12 @@ enum ICCColorProfileTag {
   /// offset combination is not valid.
   ICCColorProfileTag offsetWithIntent(ColorProfileRenderingIntent intent) {
     final tagCode = code + intent.offset;
-    return ICCColorProfileTag.values
-        .firstWhere((element) => element.code == tagCode, orElse: () {
-      throw Exception('Unknown tag code with offset: $this -> $intent');
-    });
+    return ICCColorProfileTag.values.firstWhere(
+      (element) => element.code == tagCode,
+      orElse: () {
+        throw Exception('Unknown tag code with offset: $this -> $intent');
+      },
+    );
   }
 }
 

@@ -19,9 +19,7 @@ class ColorProfileTagLutBToA extends ColorProfileTagLutAToB {
     required super.bCurves,
     required super.mCurves,
     bool isInputMatrix = _isInputMatrix,
-  }) : super(
-          isInputMatrix: isInputMatrix,
-        );
+  }) : super(isInputMatrix: isInputMatrix);
 
   factory ColorProfileTagLutBToA.fromBytes(
     DataStream data, {

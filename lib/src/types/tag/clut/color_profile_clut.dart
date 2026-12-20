@@ -23,12 +23,11 @@ final class ColorProfileCLUT {
     required this.numGridPoints,
     required this.gridPoints,
     required this.dimensionSize,
-    required Uint8List data,
+    required this._data,
     required this.maxGridPoints,
-    required Uint32List offsets,
+    required this._offsets,
     required this.precision,
-  })  : _data = data,
-        _offsets = offsets;
+  });
 
   factory ColorProfileCLUT.fromBytesWithHeader(
     DataStream data, {
@@ -177,7 +176,8 @@ final class ColorProfileCLUT {
     dF[14] = s * t * u * nv;
     dF[15] = s * t * u * v;
 
-    var p = iw * dimensionSize[0] +
+    var p =
+        iw * dimensionSize[0] +
         ix * dimensionSize[1] +
         iy * dimensionSize[2] +
         iz * dimensionSize[3];
@@ -244,7 +244,8 @@ final class ColorProfileCLUT {
     var pv = 0.0;
 
     for (var i = 0; i < outputChannelCount; i++) {
-      pv = _getValue(offset) * dF0 +
+      pv =
+          _getValue(offset) * dF0 +
           _getValue(offset + _offsets[1]) * dF1 +
           _getValue(offset + _offsets[2]) * dF2 +
           _getValue(offset + _offsets[3]) * dF3 +
@@ -294,7 +295,8 @@ final class ColorProfileCLUT {
     for (var i = 0; i < outputChannelCount; ++i) {
       if (t < u) {
         if (t > v) {
-          dest[i] = _getValue(offset) +
+          dest[i] =
+              _getValue(offset) +
               t *
                   (_getValue(offset + _offsets[6]) -
                       _getValue(offset + _offsets[2])) +
@@ -303,7 +305,8 @@ final class ColorProfileCLUT {
                   (_getValue(offset + _offsets[7]) -
                       _getValue(offset + _offsets[6]));
         } else if (u < v) {
-          dest[i] = _getValue(offset) +
+          dest[i] =
+              _getValue(offset) +
               t *
                   (_getValue(offset + _offsets[7]) -
                       _getValue(offset + _offsets[3])) +
@@ -312,7 +315,8 @@ final class ColorProfileCLUT {
                       _getValue(offset + _offsets[1])) +
               v * (_getValue(offset + _offsets[1]) - _getValue(offset));
         } else {
-          dest[i] = _getValue(offset) +
+          dest[i] =
+              _getValue(offset) +
               t *
                   (_getValue(offset + _offsets[7]) -
                       _getValue(offset + _offsets[3])) +
@@ -323,7 +327,8 @@ final class ColorProfileCLUT {
         }
       } else {
         if (t < v) {
-          dest[i] = _getValue(offset) +
+          dest[i] =
+              _getValue(offset) +
               t *
                   (_getValue(offset + _offsets[5]) -
                       _getValue(offset + _offsets[1])) +
@@ -332,7 +337,8 @@ final class ColorProfileCLUT {
                       _getValue(offset + _offsets[5])) +
               v * (_getValue(offset + _offsets[1]) - _getValue(offset));
         } else if (u < v) {
-          dest[i] = _getValue(offset) +
+          dest[i] =
+              _getValue(offset) +
               t * (_getValue(offset + _offsets[4]) - _getValue(offset)) +
               u *
                   (_getValue(offset + _offsets[7]) -
@@ -341,7 +347,8 @@ final class ColorProfileCLUT {
                   (_getValue(offset + _offsets[5]) -
                       _getValue(offset + _offsets[4]));
         } else {
-          dest[i] = _getValue(offset) +
+          dest[i] =
+              _getValue(offset) +
               t * (_getValue(offset + _offsets[4]) - _getValue(offset)) +
               u *
                   (_getValue(offset + _offsets[6]) -

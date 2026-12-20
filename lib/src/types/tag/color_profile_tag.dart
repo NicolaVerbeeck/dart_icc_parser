@@ -10,10 +10,7 @@ import 'package:icc_parser/src/utils/data_stream.dart';
 abstract interface class ColorProfileTag {
   ColorProfileTagType get type;
 
-  factory ColorProfileTag.fromBytes(
-    DataStream stream, {
-    required int size,
-  }) {
+  factory ColorProfileTag.fromBytes(DataStream stream, {required int size}) {
     final pos = stream.position;
     final signature = stream.readUnsigned32Number();
     stream.seek(pos);

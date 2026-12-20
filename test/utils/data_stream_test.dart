@@ -16,16 +16,12 @@ void main() {
     0x00,
     0x31,
     0x00,
-    0x00
+    0x00,
   ];
 
   group('DataStream tests', () {
     test('Test seek', () {
-      final stream = DataStream(
-        data: ByteData(10),
-        length: 10,
-        offset: 0,
-      );
+      final stream = DataStream(data: ByteData(10), length: 10, offset: 0);
       expect(stream.position, 0);
       stream.seek(5);
       expect(stream.position, 5);
@@ -58,7 +54,9 @@ void main() {
     test('Test read bytes from a view with a stream offset', () {
       final stream = DataStream(
         data: ByteData.sublistView(
-            Uint8List.fromList([0xFF, 0xFF, 0x01, 0x02, 0x03, 0x04, 0x05]), 2),
+          Uint8List.fromList([0xFF, 0xFF, 0x01, 0x02, 0x03, 0x04, 0x05]),
+          2,
+        ),
         length: 3,
         offset: 2,
       );
@@ -129,11 +127,7 @@ void main() {
       expect(stream.position, 12);
     });
     test('Test skip', () {
-      final stream = DataStream(
-        data: ByteData(10),
-        length: 10,
-        offset: 0,
-      );
+      final stream = DataStream(data: ByteData(10), length: 10, offset: 0);
       expect(stream.position, 0);
       stream.seek(5);
       expect(stream.position, 5);
@@ -141,11 +135,7 @@ void main() {
       expect(stream.position, 8);
     });
     test('Test sync32', () {
-      final stream = DataStream(
-        data: ByteData(10),
-        length: 10,
-        offset: 0,
-      );
+      final stream = DataStream(data: ByteData(10), length: 10, offset: 0);
       stream.seek(3);
       stream.sync32(5);
       // No idea what this is supposed to do
@@ -157,11 +147,7 @@ void main() {
 DataStream dataStreamOf(List<int> bytes) {
   final buffer = Uint8List.fromList(bytes).buffer;
   final data = ByteData.view(buffer);
-  return DataStream(
-    data: data,
-    length: bytes.length,
-    offset: 0,
-  );
+  return DataStream(data: data, length: bytes.length, offset: 0);
 }
 
 /// Creates a stream over [bytes] through a view that starts a few bytes into
@@ -172,9 +158,5 @@ DataStream dataStreamOfView(List<int> bytes) {
     ..fillRange(0, padding + bytes.length + padding, 0xEE)
     ..setAll(padding, bytes);
   final data = ByteData.sublistView(buffer, padding, padding + bytes.length);
-  return DataStream(
-    data: data,
-    length: bytes.length,
-    offset: 0,
-  );
+  return DataStream(data: data, length: bytes.length, offset: 0);
 }

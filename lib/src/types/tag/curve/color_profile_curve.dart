@@ -10,10 +10,7 @@ abstract class ColorProfileCurve implements ColorProfileTag {
 
   const ColorProfileCurve();
 
-  factory ColorProfileCurve.fromBytes(
-    DataStream data, {
-    required int size,
-  }) {
+  factory ColorProfileCurve.fromBytes(DataStream data, {required int size}) {
     final pos = data.position;
     final signature = data.readUnsigned32Number().value;
     data.seek(pos);
@@ -21,23 +18,15 @@ abstract class ColorProfileCurve implements ColorProfileTag {
     if (signature == ColorProfileTagType.icSigCurveType.code) {
       return ColorProfileTagCurve.fromBytes(data, entrySize: 2);
     } else if (signature == ColorProfileTagType.icSigParametricCurveType.code) {
-      return ColorProfileTagParametricCurve.fromBytes(
-        data,
-        size: size,
-      );
+      return ColorProfileTagParametricCurve.fromBytes(data, size: size);
     }
     throw Exception('Unsupported curve type: $signature');
   }
 
   double apply(double value);
 
-  double find(double value) => findValue(
-        value: value,
-        p0: 0,
-        v0: apply(0),
-        p1: 1,
-        v1: apply(1),
-      );
+  double find(double value) =>
+      findValue(value: value, p0: 0, v0: apply(0), p1: 1, v1: apply(1));
 
   @protected
   double findValue({

@@ -90,8 +90,7 @@ enum ColorProfileTagType {
   icSigXYZType(0x58595A20),
 
   /// 'XYZ '
-  icSigXYZArrayType(0x58595A20),
-  ;
+  icSigXYZArrayType(0x58595A20);
 
   final int code;
 
@@ -101,8 +100,9 @@ enum ColorProfileTagType {
 /// Returns the [ColorProfileTagType] from the given [value] or null if not found
 ColorProfileTagType? tagTypeFromInt(Unsigned32Number value) {
   final rawValue = value.value;
-  final index = ColorProfileTagType.values
-      .indexWhere((element) => element.code == rawValue);
+  final index = ColorProfileTagType.values.indexWhere(
+    (element) => element.code == rawValue,
+  );
   if (index < 0) return null;
   return ColorProfileTagType.values[index];
 }

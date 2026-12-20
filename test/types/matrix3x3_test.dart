@@ -31,8 +31,10 @@ void main() {
         expect(sut.m21, equals(8.0));
         expect(sut.m22, equals(9.0));
 
-        expect(sut.toString(),
-            equals('[[1.0, 2.0, 3.0], [4.0, 5.0, 6.0], [7.0, 8.0, 9.0]]'));
+        expect(
+          sut.toString(),
+          equals('[[1.0, 2.0, 3.0], [4.0, 5.0, 6.0], [7.0, 8.0, 9.0]]'),
+        );
       });
 
       test('throws if it can\'t be inverted', () {
@@ -54,8 +56,10 @@ void main() {
         try {
           sut.invert();
         } on MatrixCannotBeInvertedException catch (e) {
-          expect(e.toString(),
-              'Matrix can\'t be inverted: [[1.0, 2.0, 3.0], [4.0, 5.0, 6.0], [7.0, 8.0, 9.0]]');
+          expect(
+            e.toString(),
+            'Matrix can\'t be inverted: [[1.0, 2.0, 3.0], [4.0, 5.0, 6.0], [7.0, 8.0, 9.0]]',
+          );
         }
       });
       test('it inverts correctly', () {

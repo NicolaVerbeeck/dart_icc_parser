@@ -48,40 +48,43 @@ void main() {
         mockHeader = MockColorProfileHeader();
 
         when(() => mockProfile.header).thenReturn(mockHeader);
-        when(() => mockHeader.pcs).thenReturn(
-          Unsigned32Number(ColorSpaceSignature.icSigXYZData.code),
-        );
+        when(
+          () => mockHeader.pcs,
+        ).thenReturn(Unsigned32Number(ColorSpaceSignature.icSigXYZData.code));
 
         when(() => mockRed.xyz).thenReturn([
           const XYZNumber(
             x: Signed15Fixed16Number(integerPart: 18, fractionalPart: 2),
             y: Signed15Fixed16Number(integerPart: 3, fractionalPart: 4),
             z: Signed15Fixed16Number(integerPart: 5, fractionalPart: 6),
-          )
+          ),
         ]);
         when(() => mockGreen.xyz).thenReturn([
           const XYZNumber(
             x: Signed15Fixed16Number(integerPart: 76, fractionalPart: 8),
             y: Signed15Fixed16Number(integerPart: 9, fractionalPart: 10),
             z: Signed15Fixed16Number(integerPart: 11, fractionalPart: 12),
-          )
+          ),
         ]);
         when(() => mockBlue.xyz).thenReturn([
           const XYZNumber(
             x: Signed15Fixed16Number(integerPart: 123, fractionalPart: 14),
             y: Signed15Fixed16Number(integerPart: 15, fractionalPart: 16),
             z: Signed15Fixed16Number(integerPart: 17, fractionalPart: 18),
-          )
+          ),
         ]);
 
-        when(() =>
-                mockProfile.findTag(ICCColorProfileTag.icSigRedMatrixColumnTag))
-            .thenReturn(mockRed);
-        when(() => mockProfile
-                .findTag(ICCColorProfileTag.icSigGreenMatrixColumnTag))
-            .thenReturn(mockGreen);
-        when(() => mockProfile.findTag(
-            ICCColorProfileTag.icSigBlueMatrixColumnTag)).thenReturn(mockBlue);
+        when(
+          () => mockProfile.findTag(ICCColorProfileTag.icSigRedMatrixColumnTag),
+        ).thenReturn(mockRed);
+        when(
+          () =>
+              mockProfile.findTag(ICCColorProfileTag.icSigGreenMatrixColumnTag),
+        ).thenReturn(mockGreen);
+        when(
+          () =>
+              mockProfile.findTag(ICCColorProfileTag.icSigBlueMatrixColumnTag),
+        ).thenReturn(mockBlue);
         when(() => mockProfile.findTag(ICCColorProfileTag.icSigRedTRCTag))
             .thenReturn(mockRedCurve);
         when(() => mockProfile.findTag(ICCColorProfileTag.icSigGreenTRCTag))
@@ -98,55 +101,63 @@ void main() {
       });
 
       test('throws if red matrix column is missing', () {
-        when(() =>
-                mockProfile.findTag(ICCColorProfileTag.icSigRedMatrixColumnTag))
-            .thenReturn(null);
+        when(
+          () => mockProfile.findTag(ICCColorProfileTag.icSigRedMatrixColumnTag),
+        ).thenReturn(null);
 
         expect(
           () => ColorProfileTransformMatrixTRC.create(
-              profile: mockProfile,
-              doAdjustPCS: true,
-              isInput: true,
-              pcsScale: null,
-              pcsOffset: null),
+            profile: mockProfile,
+            doAdjustPCS: true,
+            isInput: true,
+            pcsScale: null,
+            pcsOffset: null,
+          ),
           throwsA(isA<MissingTagException>()),
         );
       });
       test('throws if green matrix column is missing', () {
-        when(() => mockProfile.findTag(
-            ICCColorProfileTag.icSigGreenMatrixColumnTag)).thenReturn(null);
+        when(
+          () =>
+              mockProfile.findTag(ICCColorProfileTag.icSigGreenMatrixColumnTag),
+        ).thenReturn(null);
 
         expect(
           () => ColorProfileTransformMatrixTRC.create(
-              profile: mockProfile,
-              doAdjustPCS: true,
-              isInput: true,
-              pcsScale: null,
-              pcsOffset: null),
+            profile: mockProfile,
+            doAdjustPCS: true,
+            isInput: true,
+            pcsScale: null,
+            pcsOffset: null,
+          ),
           throwsA(isA<MissingTagException>()),
         );
       });
       test('throws if blue matrix column is missing', () {
-        when(() => mockProfile.findTag(
-            ICCColorProfileTag.icSigBlueMatrixColumnTag)).thenReturn(null);
+        when(
+          () =>
+              mockProfile.findTag(ICCColorProfileTag.icSigBlueMatrixColumnTag),
+        ).thenReturn(null);
 
         expect(
           () => ColorProfileTransformMatrixTRC.create(
-              profile: mockProfile,
-              doAdjustPCS: true,
-              isInput: true,
-              pcsScale: null,
-              pcsOffset: null),
+            profile: mockProfile,
+            doAdjustPCS: true,
+            isInput: true,
+            pcsScale: null,
+            pcsOffset: null,
+          ),
           throwsA(isA<MissingTagException>()),
         );
       });
       test('it builds the matrix in input mode', () {
         final res = ColorProfileTransformMatrixTRC.create(
-            profile: mockProfile,
-            doAdjustPCS: true,
-            isInput: true,
-            pcsScale: null,
-            pcsOffset: null);
+          profile: mockProfile,
+          doAdjustPCS: true,
+          isInput: true,
+          pcsScale: null,
+          pcsOffset: null,
+        );
         expect(res.matrix.m00, 18 + 2 / 65536);
         expect(res.matrix.m10, 3 + 4 / 65536);
         expect(res.matrix.m20, 5 + 6 / 65536);
@@ -161,26 +172,28 @@ void main() {
         expect(res.curves![2], mockBlueCurve);
       });
       test('it throws if pcs is not XYZ in output mode', () {
-        when(() => mockHeader.pcs).thenReturn(
-          Unsigned32Number(ColorSpaceSignature.icSigLabData.code),
-        );
+        when(
+          () => mockHeader.pcs,
+        ).thenReturn(Unsigned32Number(ColorSpaceSignature.icSigLabData.code));
         expect(
           () => ColorProfileTransformMatrixTRC.create(
-              profile: mockProfile,
-              doAdjustPCS: true,
-              isInput: false,
-              pcsScale: null,
-              pcsOffset: null),
+            profile: mockProfile,
+            doAdjustPCS: true,
+            isInput: false,
+            pcsScale: null,
+            pcsOffset: null,
+          ),
           throwsA(isA<BadSpaceLinkException>()),
         );
       });
       test('it inverts the matrix not in input mode', () {
         final res = ColorProfileTransformMatrixTRC.create(
-            profile: mockProfile,
-            doAdjustPCS: true,
-            isInput: false,
-            pcsScale: null,
-            pcsOffset: null);
+          profile: mockProfile,
+          doAdjustPCS: true,
+          isInput: false,
+          pcsScale: null,
+          pcsOffset: null,
+        );
         final originalMatrix = Matrix3x3();
         originalMatrix.m00 = 18 + 2 / 65536;
         originalMatrix.m10 = 3 + 4 / 65536;
@@ -202,11 +215,12 @@ void main() {
         test('red curve is identity', () {
           when(() => mockRedCurve.isIdentity).thenReturn(true);
           final res = ColorProfileTransformMatrixTRC.create(
-              profile: mockProfile,
-              doAdjustPCS: true,
-              isInput: true,
-              pcsScale: null,
-              pcsOffset: null);
+            profile: mockProfile,
+            doAdjustPCS: true,
+            isInput: true,
+            pcsScale: null,
+            pcsOffset: null,
+          );
           expect(res.curves![0], mockRedCurve);
           expect(res.curves![1], mockGreenCurve);
           expect(res.curves![2], mockBlueCurve);
@@ -214,11 +228,12 @@ void main() {
         test('blue curve is identity', () {
           when(() => mockBlueCurve.isIdentity).thenReturn(true);
           final res = ColorProfileTransformMatrixTRC.create(
-              profile: mockProfile,
-              doAdjustPCS: true,
-              isInput: true,
-              pcsScale: null,
-              pcsOffset: null);
+            profile: mockProfile,
+            doAdjustPCS: true,
+            isInput: true,
+            pcsScale: null,
+            pcsOffset: null,
+          );
           expect(res.curves![0], mockRedCurve);
           expect(res.curves![1], mockGreenCurve);
           expect(res.curves![2], mockBlueCurve);
@@ -226,11 +241,12 @@ void main() {
         test('green curve is identity', () {
           when(() => mockGreenCurve.isIdentity).thenReturn(true);
           final res = ColorProfileTransformMatrixTRC.create(
-              profile: mockProfile,
-              doAdjustPCS: true,
-              isInput: true,
-              pcsScale: null,
-              pcsOffset: null);
+            profile: mockProfile,
+            doAdjustPCS: true,
+            isInput: true,
+            pcsScale: null,
+            pcsOffset: null,
+          );
           expect(res.curves![0], mockRedCurve);
           expect(res.curves![1], mockGreenCurve);
           expect(res.curves![2], mockBlueCurve);
@@ -239,11 +255,12 @@ void main() {
           when(() => mockRedCurve.isIdentity).thenReturn(true);
           when(() => mockGreenCurve.isIdentity).thenReturn(true);
           final res = ColorProfileTransformMatrixTRC.create(
-              profile: mockProfile,
-              doAdjustPCS: true,
-              isInput: true,
-              pcsScale: null,
-              pcsOffset: null);
+            profile: mockProfile,
+            doAdjustPCS: true,
+            isInput: true,
+            pcsScale: null,
+            pcsOffset: null,
+          );
           expect(res.curves![0], mockRedCurve);
           expect(res.curves![1], mockGreenCurve);
           expect(res.curves![2], mockBlueCurve);
@@ -252,11 +269,12 @@ void main() {
           when(() => mockRedCurve.isIdentity).thenReturn(true);
           when(() => mockBlueCurve.isIdentity).thenReturn(true);
           final res = ColorProfileTransformMatrixTRC.create(
-              profile: mockProfile,
-              doAdjustPCS: true,
-              isInput: true,
-              pcsScale: null,
-              pcsOffset: null);
+            profile: mockProfile,
+            doAdjustPCS: true,
+            isInput: true,
+            pcsScale: null,
+            pcsOffset: null,
+          );
           expect(res.curves![0], mockRedCurve);
           expect(res.curves![1], mockGreenCurve);
           expect(res.curves![2], mockBlueCurve);
@@ -265,11 +283,12 @@ void main() {
           when(() => mockGreenCurve.isIdentity).thenReturn(true);
           when(() => mockBlueCurve.isIdentity).thenReturn(true);
           final res = ColorProfileTransformMatrixTRC.create(
-              profile: mockProfile,
-              doAdjustPCS: true,
-              isInput: true,
-              pcsScale: null,
-              pcsOffset: null);
+            profile: mockProfile,
+            doAdjustPCS: true,
+            isInput: true,
+            pcsScale: null,
+            pcsOffset: null,
+          );
           expect(res.curves![0], mockRedCurve);
           expect(res.curves![1], mockGreenCurve);
           expect(res.curves![2], mockBlueCurve);
@@ -279,11 +298,12 @@ void main() {
           when(() => mockGreenCurve.isIdentity).thenReturn(true);
           when(() => mockBlueCurve.isIdentity).thenReturn(true);
           final res = ColorProfileTransformMatrixTRC.create(
-              profile: mockProfile,
-              doAdjustPCS: true,
-              isInput: true,
-              pcsScale: null,
-              pcsOffset: null);
+            profile: mockProfile,
+            doAdjustPCS: true,
+            isInput: true,
+            pcsScale: null,
+            pcsOffset: null,
+          );
           expect(res.curves, isNull);
         });
       });
@@ -295,8 +315,13 @@ void main() {
       final srgbCurve = ColorProfileTagParametricCurve(
         functionType: 3,
         numberOfParameters: 5,
-        dParam: Float64List.fromList(
-            [2.4, 1 / 1.055, 0.055 / 1.055, 1 / 12.92, 0.04045]),
+        dParam: Float64List.fromList([
+          2.4,
+          1 / 1.055,
+          0.055 / 1.055,
+          1 / 12.92,
+          0.04045,
+        ]),
       );
 
       List<double> applyInput(
@@ -328,8 +353,10 @@ void main() {
       }
 
       test('applies the tone curves forward', () {
-        final linear =
-            applyInput([srgbCurve, srgbCurve, srgbCurve], [0.25, 0.5, 0.75]);
+        final linear = applyInput(
+          [srgbCurve, srgbCurve, srgbCurve],
+          [0.25, 0.5, 0.75],
+        );
         expect(linear[0], closeTo(_srgbToLinear(0.25), 1e-4));
         expect(linear[1], closeTo(_srgbToLinear(0.5), 1e-4));
         expect(linear[2], closeTo(_srgbToLinear(0.75), 1e-4));
@@ -341,10 +368,13 @@ void main() {
           numberOfParameters: 1,
           dParam: Float64List.fromList([2]),
         );
-        final sampled =
-            ColorProfileTagCurve(Float64List.fromList([0, 0.1, 0.2, 0.3, 1]));
-        final linear =
-            applyInput([srgbCurve, gamma2, sampled], [0.5, 0.5, 0.5]);
+        final sampled = ColorProfileTagCurve(
+          Float64List.fromList([0, 0.1, 0.2, 0.3, 1]),
+        );
+        final linear = applyInput(
+          [srgbCurve, gamma2, sampled],
+          [0.5, 0.5, 0.5],
+        );
         expect(linear[0], closeTo(_srgbToLinear(0.5), 1e-4));
         expect(linear[1], closeTo(0.25, 1e-12));
         expect(linear[2], closeTo(0.2, 1e-12));

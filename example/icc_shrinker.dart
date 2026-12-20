@@ -24,15 +24,19 @@ void main(List<String> args) {
   final output = File(args[1]);
   final tagsToKeep = args
       .sublist(2)
-      .map((e) =>
-          ICCColorProfileTag.values.firstWhere((element) => element.name == e))
+      .map(
+        (e) => ICCColorProfileTag.values.firstWhere(
+          (element) => element.name == e,
+        ),
+      )
       .toSet();
 
   final tagTable = profile.tagTable;
   final tagDataTable = <ColorProfileTagEntry, Uint8List>{};
   for (final tag in tagsToKeep) {
-    final entry = tagTable.tags
-        .firstWhereOrNull((element) => element.signature.value == tag.code);
+    final entry = tagTable.tags.firstWhereOrNull(
+      (element) => element.signature.value == tag.code,
+    );
     if (entry == null) {
       continue;
     }
@@ -45,9 +49,7 @@ void main(List<String> args) {
   final newProfile = ColorProfile(
     stream,
     profile.header,
-    ColorProfileTagTable(
-      tagDataTable.keys.toList(),
-    ),
+    ColorProfileTagTable(tagDataTable.keys.toList()),
   );
   final data = newProfile.write();
   output.writeAsBytesSync(data);

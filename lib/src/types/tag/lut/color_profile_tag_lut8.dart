@@ -27,17 +27,15 @@ final class ColorProfileTagLut8 extends ColorProfileMBB {
     required super.bCurves,
     required super.clut,
     required this.xyzMatrix,
-  }) : super(
-          isInputMatrix: true,
-          mCurves: null,
-          matrix: null,
-        );
+  }) : super(isInputMatrix: true, mCurves: null, matrix: null);
 
   factory ColorProfileTagLut8.fromBytes(DataStream data) {
     final signature = data.readUnsigned32Number();
     if (signature.value != 0x6D667431) {
       throw InvalidSignatureException(
-          expected: 0x6D667431, got: signature.value);
+        expected: 0x6D667431,
+        got: signature.value,
+      );
     }
     // 4 reserved bytes
     data.skip(4);
@@ -73,12 +71,13 @@ final class ColorProfileTagLut8 extends ColorProfileMBB {
     );
 
     final aCurves = List<ColorProfileCurve>.generate(
-        outputChannelCount.value,
-        (_) => ColorProfileTagCurve.fromBytesWithSize(
-              data,
-              outputTableEntriesCount,
-              entrySize: 1,
-            ));
+      outputChannelCount.value,
+      (_) => ColorProfileTagCurve.fromBytesWithSize(
+        data,
+        outputTableEntriesCount,
+        entrySize: 1,
+      ),
+    );
 
     return ColorProfileTagLut8(
       inputChannelCount: inputChannelCount.value,

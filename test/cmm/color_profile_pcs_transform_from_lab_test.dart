@@ -44,10 +44,12 @@ void _testTargetLab() {
           .thenReturn(ColorProfileIlluminant.illuminantD50);
       when(() => mockDestination.illuminant)
           .thenReturn(ColorProfileIlluminant.illuminantD50);
-      when(() => mockSource.pccObserver).thenReturn(
-          ColorProfileStandardObserver.standardObserver1931TwoDegrees);
-      when(() => mockDestination.pccObserver).thenReturn(
-          ColorProfileStandardObserver.standardObserver1931TwoDegrees);
+      when(
+        () => mockSource.pccObserver,
+      ).thenReturn(ColorProfileStandardObserver.standardObserver1931TwoDegrees);
+      when(
+        () => mockDestination.pccObserver,
+      ).thenReturn(ColorProfileStandardObserver.standardObserver1931TwoDegrees);
 
       when(() => source.useLegacyPCS).thenReturn(true);
       when(() => source.doAdjustPCS).thenReturn(true);
@@ -74,8 +76,10 @@ void _testTargetLab() {
         final first = result!.steps[0];
         expect(first, isA<ColorProfileLab2ToXyz>());
         first as ColorProfileLab2ToXyz;
-        expect(first.xyzWhite,
-            equals([1 + 2 / 65536, 3 + 4 / 65536, 5 + 6 / 65536]));
+        expect(
+          first.xyzWhite,
+          equals([1 + 2 / 65536, 3 + 4 / 65536, 5 + 6 / 65536]),
+        );
       });
       test('if source does not use legacy pcs, it adds labXYZ', () {
         when(() => source.useLegacyPCS).thenReturn(false);
@@ -85,8 +89,10 @@ void _testTargetLab() {
         final first = result!.steps[0];
         expect(first, isA<ColorProfileLabToXyz>());
         first as ColorProfileLabToXyz;
-        expect(first.xyzWhite,
-            equals([1 + 2 / 65536, 3 + 4 / 65536, 5 + 6 / 65536]));
+        expect(
+          first.xyzWhite,
+          equals([1 + 2 / 65536, 3 + 4 / 65536, 5 + 6 / 65536]),
+        );
       });
       test('if source needs to adjust pcs, it adds scale and offset', () {
         when(() => source.doAdjustPCS).thenReturn(true);
@@ -99,16 +105,15 @@ void _testTargetLab() {
         second as ColorProfileOffset3;
         expect(first.scale, equals([1, 2, 3]));
         expect(
-            second.offset,
-            equals([
-              4 * 65535.0 / 32768.0,
-              5 * 65535.0 / 32768.0,
-              6 * 65535.0 / 32768.0,
-            ]));
+          second.offset,
+          equals([
+            4 * 65535.0 / 32768.0,
+            5 * 65535.0 / 32768.0,
+            6 * 65535.0 / 32768.0,
+          ]),
+        );
       });
-      test(
-          'if source does not need to adjust pcs, it does not add scale and offset',
-          () {
+      test('if source does not need to adjust pcs, it does not add scale and offset', () {
         when(() => source.doAdjustPCS).thenReturn(false);
         final result = ColorProfilePCSTransform.connect(source, destination);
         expect(result, isNotNull);
@@ -125,17 +130,16 @@ void _testTargetLab() {
         first as ColorProfileOffset3;
         second as ColorProfileScale3;
         expect(
-            first.offset,
-            equals([
-              (10 / 7) * 65535.0 / 32768.0,
-              (11 / 8) * 65535.0 / 32768.0,
-              (12 / 9) * 65535.0 / 32768.0,
-            ]));
+          first.offset,
+          equals([
+            (10 / 7) * 65535.0 / 32768.0,
+            (11 / 8) * 65535.0 / 32768.0,
+            (12 / 9) * 65535.0 / 32768.0,
+          ]),
+        );
         expect(second.scale, equals([7, 8, 9]));
       });
-      test(
-          'if destination does not need to adjust pcs, it does not add scale and offset',
-          () {
+      test('if destination does not need to adjust pcs, it does not add scale and offset', () {
         when(() => destination.doAdjustPCS).thenReturn(false);
         final result = ColorProfilePCSTransform.connect(source, destination);
         expect(result, isNotNull);
@@ -150,8 +154,10 @@ void _testTargetLab() {
         final first = result!.steps.last;
         expect(first, isA<ColorProfileXyzToLab2>());
         first as ColorProfileXyzToLab2;
-        expect(first.xyzWhite,
-            equals([7 + 8 / 65536, 9 + 9 / 65536, 10 + 11 / 65536]));
+        expect(
+          first.xyzWhite,
+          equals([7 + 8 / 65536, 9 + 9 / 65536, 10 + 11 / 65536]),
+        );
       });
       test('if destination does not use legacy PCS, it adds XYZToLab', () {
         when(() => destination.useLegacyPCS).thenReturn(false);
@@ -161,8 +167,10 @@ void _testTargetLab() {
         final first = result!.steps.last;
         expect(first, isA<ColorProfileXyzToLab>());
         first as ColorProfileXyzToLab;
-        expect(first.xyzWhite,
-            equals([7 + 8 / 65536, 9 + 9 / 65536, 10 + 11 / 65536]));
+        expect(
+          first.xyzWhite,
+          equals([7 + 8 / 65536, 9 + 9 / 65536, 10 + 11 / 65536]),
+        );
       });
     });
   });
@@ -196,10 +204,12 @@ void _testTargetXYZ() {
           .thenReturn(ColorProfileIlluminant.illuminantD50);
       when(() => mockDestination.illuminant)
           .thenReturn(ColorProfileIlluminant.illuminantD50);
-      when(() => mockSource.pccObserver).thenReturn(
-          ColorProfileStandardObserver.standardObserver1931TwoDegrees);
-      when(() => mockDestination.pccObserver).thenReturn(
-          ColorProfileStandardObserver.standardObserver1931TwoDegrees);
+      when(
+        () => mockSource.pccObserver,
+      ).thenReturn(ColorProfileStandardObserver.standardObserver1931TwoDegrees);
+      when(
+        () => mockDestination.pccObserver,
+      ).thenReturn(ColorProfileStandardObserver.standardObserver1931TwoDegrees);
 
       when(() => source.useLegacyPCS).thenReturn(true);
       when(() => source.doAdjustPCS).thenReturn(true);
@@ -226,8 +236,10 @@ void _testTargetXYZ() {
         final first = result!.steps[0];
         expect(first, isA<ColorProfileLab2ToXyz>());
         first as ColorProfileLab2ToXyz;
-        expect(first.xyzWhite,
-            equals([1 + 2 / 65536, 3 + 4 / 65536, 5 + 6 / 65536]));
+        expect(
+          first.xyzWhite,
+          equals([1 + 2 / 65536, 3 + 4 / 65536, 5 + 6 / 65536]),
+        );
       });
       test('if source does not use legacy pcs, it adds labXYZ', () {
         when(() => source.useLegacyPCS).thenReturn(false);
@@ -237,8 +249,10 @@ void _testTargetXYZ() {
         final first = result!.steps[0];
         expect(first, isA<ColorProfileLabToXyz>());
         first as ColorProfileLabToXyz;
-        expect(first.xyzWhite,
-            equals([1 + 2 / 65536, 3 + 4 / 65536, 5 + 6 / 65536]));
+        expect(
+          first.xyzWhite,
+          equals([1 + 2 / 65536, 3 + 4 / 65536, 5 + 6 / 65536]),
+        );
       });
       test('if source needs to adjust pcs, it adds scale and offset', () {
         when(() => source.doAdjustPCS).thenReturn(true);
@@ -251,16 +265,15 @@ void _testTargetXYZ() {
         second as ColorProfileOffset3;
         expect(first.scale, equals([1, 2, 3]));
         expect(
-            second.offset,
-            equals([
-              4 * 65535.0 / 32768.0,
-              5 * 65535.0 / 32768.0,
-              6 * 65535.0 / 32768.0,
-            ]));
+          second.offset,
+          equals([
+            4 * 65535.0 / 32768.0,
+            5 * 65535.0 / 32768.0,
+            6 * 65535.0 / 32768.0,
+          ]),
+        );
       });
-      test(
-          'if source does not need to adjust pcs, it does not add scale and offset',
-          () {
+      test('if source does not need to adjust pcs, it does not add scale and offset', () {
         when(() => source.doAdjustPCS).thenReturn(false);
         final result = ColorProfilePCSTransform.connect(source, destination);
         expect(result, isNotNull);
@@ -277,17 +290,16 @@ void _testTargetXYZ() {
         first as ColorProfileOffset3;
         second as ColorProfileScale3;
         expect(
-            first.offset,
-            equals([
-              (10 / 7) * 65535.0 / 32768.0,
-              (11 / 8) * 65535.0 / 32768.0,
-              (12 / 9) * 65535.0 / 32768.0,
-            ]));
+          first.offset,
+          equals([
+            (10 / 7) * 65535.0 / 32768.0,
+            (11 / 8) * 65535.0 / 32768.0,
+            (12 / 9) * 65535.0 / 32768.0,
+          ]),
+        );
         expect(second.scale, equals([7, 8, 9]));
       });
-      test(
-          'if destination does not need to adjust pcs, it does not add scale and offset',
-          () {
+      test('if destination does not need to adjust pcs, it does not add scale and offset', () {
         when(() => destination.doAdjustPCS).thenReturn(false);
         final result = ColorProfilePCSTransform.connect(source, destination);
         expect(result, isNotNull);
