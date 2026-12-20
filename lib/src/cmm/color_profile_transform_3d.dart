@@ -34,6 +34,7 @@ final class ColorProfileTransform3DLut extends ColorProfileTransform {
     required super.pcsScale,
     required super.pcsOffset,
     required this.interpolation,
+    super.lutType,
   });
 
   factory ColorProfileTransform3DLut.fromTag({
@@ -44,6 +45,7 @@ final class ColorProfileTransform3DLut extends ColorProfileTransform {
     required Float64List? pcsScale,
     required Float64List? pcsOffset,
     required ColorProfileInterpolation interpolation,
+    ColorProfileTransformLutType lutType = ColorProfileTransformLutType.color,
   }) {
     final params = _begin(tag);
     return ColorProfileTransform3DLut(
@@ -58,6 +60,7 @@ final class ColorProfileTransform3DLut extends ColorProfileTransform {
       pcsScale: pcsScale,
       pcsOffset: pcsOffset,
       interpolation: interpolation,
+      lutType: lutType,
     );
   }
 

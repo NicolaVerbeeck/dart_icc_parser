@@ -24,7 +24,11 @@ void _testTargetLab() {
 
     setUp(() {
       when(() => source.isInput).thenReturn(true);
+
+      when(() => source.pcsAtDestination).thenReturn(true);
       when(() => destination.isInput).thenReturn(false);
+
+      when(() => destination.pcsAtSource).thenReturn(!false);
       when(() => source.getDestinationColorSpace())
           .thenReturn(ColorSpaceSignature.icSigXYZData);
       when(() => source.profile).thenReturn(mockSource);
@@ -45,6 +49,8 @@ void _testTargetLab() {
 
       when(() => source.useLegacyPCS).thenReturn(true);
       when(() => source.doAdjustPCS).thenReturn(true);
+
+      when(() => source.adjustsPcsOut).thenReturn(true);
       when(() => source.pcsScale).thenReturn(Float64List.fromList([1, 2, 3]));
       when(() => source.pcsOffset).thenReturn(Float64List.fromList([4, 5, 6]));
     });
@@ -54,6 +60,8 @@ void _testTargetLab() {
         when(() => destination.getSourceColorSpace())
             .thenReturn(ColorSpaceSignature.icSigLabData);
         when(() => destination.doAdjustPCS).thenReturn(true);
+
+        when(() => destination.adjustsPcsIn).thenReturn(true);
         when(() => destination.pcsScale)
             .thenReturn(Float64List.fromList([7, 8, 9]));
         when(() => destination.pcsOffset)
@@ -70,6 +78,8 @@ void _testTargetLab() {
       });
       test('if source needs to adjust PCS it adds scale and offset', () {
         when(() => source.doAdjustPCS).thenReturn(true);
+
+        when(() => source.adjustsPcsOut).thenReturn(true);
 
         final result = ColorProfilePCSTransform.connect(source, destination);
         expect(result, isNotNull);
@@ -91,6 +101,8 @@ void _testTargetLab() {
         () {
           when(() => source.doAdjustPCS).thenReturn(false);
 
+          when(() => source.adjustsPcsOut).thenReturn(false);
+
           final result = ColorProfilePCSTransform.connect(source, destination);
           expect(result, isNotNull);
           final first = result!.steps[1];
@@ -100,6 +112,8 @@ void _testTargetLab() {
       );
       test('if destination needs to adjust pcs, it adds scale and offset', () {
         when(() => destination.doAdjustPCS).thenReturn(true);
+
+        when(() => destination.adjustsPcsIn).thenReturn(true);
 
         final result = ColorProfilePCSTransform.connect(source, destination);
         expect(result, isNotNull);
@@ -144,7 +158,11 @@ void _testTargetXYZ() {
 
     setUp(() {
       when(() => source.isInput).thenReturn(true);
+
+      when(() => source.pcsAtDestination).thenReturn(true);
       when(() => destination.isInput).thenReturn(false);
+
+      when(() => destination.pcsAtSource).thenReturn(!false);
       when(() => source.getDestinationColorSpace())
           .thenReturn(ColorSpaceSignature.icSigXYZData);
       when(() => source.profile).thenReturn(mockSource);
@@ -165,6 +183,8 @@ void _testTargetXYZ() {
 
       when(() => source.useLegacyPCS).thenReturn(true);
       when(() => source.doAdjustPCS).thenReturn(true);
+
+      when(() => source.adjustsPcsOut).thenReturn(true);
       when(() => source.pcsScale).thenReturn(Float64List.fromList([1, 2, 3]));
       when(() => source.pcsOffset).thenReturn(Float64List.fromList([4, 5, 6]));
     });
@@ -174,6 +194,8 @@ void _testTargetXYZ() {
         when(() => destination.getSourceColorSpace())
             .thenReturn(ColorSpaceSignature.icSigXYZData);
         when(() => destination.doAdjustPCS).thenReturn(true);
+
+        when(() => destination.adjustsPcsIn).thenReturn(true);
         when(() => destination.pcsScale)
             .thenReturn(Float64List.fromList([7, 8, 9]));
         when(() => destination.pcsOffset)
@@ -190,6 +212,8 @@ void _testTargetXYZ() {
       });
       test('it adds scale3 and offset3 when source needs to adjust PCS', () {
         when(() => source.doAdjustPCS).thenReturn(true);
+
+        when(() => source.adjustsPcsOut).thenReturn(true);
 
         final result = ColorProfilePCSTransform.connect(source, destination);
         expect(result, isNotNull);
@@ -210,7 +234,11 @@ void _testTargetXYZ() {
         'it does not add scale3 and offset3 when source does not adjust PCS',
         () {
           when(() => source.doAdjustPCS).thenReturn(false);
+
+          when(() => source.adjustsPcsOut).thenReturn(false);
           when(() => destination.doAdjustPCS).thenReturn(true);
+
+          when(() => destination.adjustsPcsIn).thenReturn(true);
 
           final result = ColorProfilePCSTransform.connect(source, destination);
           expect(result, isNotNull);
@@ -221,6 +249,8 @@ void _testTargetXYZ() {
       );
       test('if destination needs to adjust pcs, it adds scale and offset', () {
         when(() => destination.doAdjustPCS).thenReturn(true);
+
+        when(() => destination.adjustsPcsIn).thenReturn(true);
 
         final result = ColorProfilePCSTransform.connect(source, destination);
         expect(result, isNotNull);

@@ -1,5 +1,7 @@
 ## 0.3.0 (unreleased)
 
+- Add gamut (`gamt` tag) and preview (`pre0`-`pre2` tags, for soft proofing) transforms: `ColorProfileTransformLutType.gamut` and `.preview`, as in iccDEV
+- Add named colour profiles: the `ncl2` tag and `ColorProfileNamedColors`, which looks colours up by name and finds the nearest colour to a PCS value (CIE76), as iccDEV's CIccTagNamedColor2
 - Add the saturation and absolute colorimetric rendering intents. Absolute colorimetric uses the relative colorimetric tags and scales the PCS from D50 to the media white point, as in iccDEV; a profile without a media white point tag uses its header illuminant, which makes it the same as relative colorimetric. `ColorProfileRenderingIntent` gets a `code` with the ICC intent number
 - **Breaking**: the PCS illuminant of profiles below version 5 is D50 whatever their header says, and exactly iccDEV's 0.9642, 1, 0.8249 rather than the s15Fixed16 numbers a header stores for D50: a header illuminant that is not D50 no longer changes the conversions between Lab and XYZ, and the results of those conversions move by about 1e-5 at most from 0.2.0, closer to iccDEV. `ColorProfile.getNormIlluminantXYZ` returns a `List<double>` instead of a `List<Signed15Fixed16Number>`
 - Add black point compensation (`blackPointCompensation` on `ColorProfileTransform.create` and `buildTransformationsFromProfiles`), ported from iccDEV's CIccApplyBPC

@@ -501,3 +501,28 @@ final Map<String, List<List<double>>> goldenInputs = {
 const _red = [0.4361, 0.2225, 0.0139];
 const _green = [0.3851, 0.7169, 0.0971];
 const _blue = [0.1431, 0.0606, 0.7141];
+
+const _named = 'test/resources/iccdev/cmm-namedcolor-v4.icc';
+
+/// Golden cases with a named colour profile, whose inputs or outputs are
+/// colour names. Written to expected_named.json.
+const List<GoldenCase> goldenNamedCases = [
+  GoldenCase('named>pcs', [GoldenStep(_named, 1, isInput: true)], 'nmcl'),
+  GoldenCase('named>srgb-v4.relative', [
+    GoldenStep(_named, 1, isInput: true),
+    GoldenStep(_srgb, 1, isInput: false),
+  ], 'nmcl'),
+  GoldenCase('pcs>named', [GoldenStep(_named, 1, isInput: false)], 'Lab '),
+  GoldenCase('srgb-v4>named.relative', [
+    GoldenStep(_srgb, 1, isInput: true),
+    GoldenStep(_named, 1, isInput: false),
+  ], 'RGB '),
+];
+
+/// The colour names of test/resources/iccdev/cmm-namedcolor-v4.icc.
+const goldenNames = [
+  'Violet-Red', 'Red', 'Red-Orange', 'Orange', 'Yellow-Orange', 'Yellow', //
+  'Yellow-Green', 'Green', 'Aquamarine', 'Blue', 'Indigo', 'Magenta',
+  'Turquoise', 'Goldenrod', 'Spring Green', 'Caribbean Green',
+  'Ocean Deep Blue', 'Cerulean', 'Fuchsia', 'Violet',
+];

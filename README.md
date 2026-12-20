@@ -51,6 +51,11 @@ Values are `Float64List`s:
 - Lab in the ICC v4 encoding: L / 100, (a + 128) / 255 and (b + 128) / 255;
 - XYZ as plain values, relative to the D50 white (0.9642, 1, 0.8249).
 
+Named colour profiles are read with `ColorProfileNamedColors.fromProfile`,
+which looks colours up by name and finds the nearest name to a PCS value.
+Gamut checks and soft proofing use `ColorProfileTransformLutType.gamut` and
+`ColorProfileTransformLutType.preview` with `ColorProfileTransform.create`.
+
 Malformed profiles throw an `IccFormatException`; valid profiles that use
 something this library does not support throw an
 `UnsupportedProfileException`.
