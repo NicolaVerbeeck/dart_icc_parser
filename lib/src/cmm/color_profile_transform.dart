@@ -5,6 +5,8 @@ import 'package:icc_parser/src/cmm/color_profile_pcs.dart';
 import 'package:icc_parser/src/cmm/color_profile_transform_3d.dart';
 import 'package:icc_parser/src/cmm/color_profile_transform_4d.dart';
 import 'package:icc_parser/src/cmm/color_profile_transform_matrix_trc.dart';
+import 'package:icc_parser/src/cmm/color_profile_transform_monochrome.dart';
+import 'package:icc_parser/src/cmm/color_profile_transform_nd.dart';
 import 'package:icc_parser/src/cmm/enums.dart';
 import 'package:icc_parser/src/color_profile.dart';
 import 'package:icc_parser/src/error.dart';
@@ -188,6 +190,26 @@ abstract class ColorProfileTransform {
     };
   }
 
+  static ColorProfileTransform _createMonochrome(
+    ColorProfile profile, {
+    required bool isInput,
+    required ColorProfileRenderingIntent intent,
+  }) {
+    final params = _begin(
+      intent: intent,
+      profile: profile,
+      hasPerceptualHandling: false,
+      isInput: isInput,
+    );
+    return ColorProfileTransformMonochrome.create(
+      profile: profile,
+      doAdjustPCS: params.adjustPCS,
+      isInput: isInput,
+      pcsScale: params.pcsScale,
+      pcsOffset: params.pcsOffset,
+    );
+  }
+
   /// A D2Bx or B2Dx tag this library can use, or null to fall back to the
   /// A2Bx and B2Ax tags, as iccDEV does for elements it does not support.
   static ColorProfileTag? _optionalLut(ColorProfileTag? tag) =>
@@ -221,6 +243,7 @@ abstract class ColorProfileTransform {
     final inputs = switch (type) {
       ColorProfileTransformType.transform3D => 3,
       ColorProfileTransformType.transform4D => 4,
+      ColorProfileTransformType.transformND => tagInputSpace.numSamples,
     };
     final outputs = tagOutputSpace.numSamples;
     if (lut.inputChannelCount != inputs ||
@@ -244,6 +267,15 @@ abstract class ColorProfileTransform {
         );
       case ColorProfileTransformType.transform4D:
         return ColorProfileTransform4DLut.fromTag(
+          tag: lut,
+          profile: profile,
+          doAdjustPCS: doAdjustPCS,
+          isInput: isInput,
+          pcsOffset: pcsOffset,
+          pcsScale: pcsScale,
+        );
+      case ColorProfileTransformType.transformND:
+        return ColorProfileTransformNDLut.fromTag(
           tag: lut,
           profile: profile,
           doAdjustPCS: doAdjustPCS,
@@ -297,7 +329,7 @@ abstract class ColorProfileTransform {
           );
         } else if (profile.header.resolvedColorSpace ==
             ColorSpaceSignature.icSigGrayData) {
-          // TODO Implement
+          return _createMonochrome(profile, isInput: isInput, intent: intent);
         }
       }
       if (tag == null) {
@@ -312,21 +344,11 @@ abstract class ColorProfileTransform {
         hasPerceptualHandling: true,
         isInput: isInput,
       );
-      final transformType = switch (profile.header.resolvedColorSpace) {
-        ColorSpaceSignature.icSigXYZData ||
-        ColorSpaceSignature.icSigLabData ||
-        ColorSpaceSignature.icSigLuvData ||
-        ColorSpaceSignature.icSigYCbCrData ||
-        ColorSpaceSignature.icSigYxyData ||
-        ColorSpaceSignature.icSigRgbData ||
-        ColorSpaceSignature.icSigHsvData ||
-        ColorSpaceSignature.icSigHlsData ||
-        ColorSpaceSignature.icSigCmyData ||
-        ColorSpaceSignature.icSig3colorData =>
-          ColorProfileTransformType.transform3D,
-        ColorSpaceSignature.icSig4colorData ||
-        ColorSpaceSignature.icSigCmykData =>
-          ColorProfileTransformType.transform4D,
+      final channels = profile.header.resolvedColorSpace.numSamples;
+      final transformType = switch (channels) {
+        3 => ColorProfileTransformType.transform3D,
+        4 => ColorProfileTransformType.transform4D,
+        >= 1 && <= 15 => ColorProfileTransformType.transformND,
         _ => throw UnsupportedProfileException(
           'LUT transforms from ${profile.header.resolvedColorSpace} are not '
           'supported',
@@ -380,7 +402,7 @@ abstract class ColorProfileTransform {
         );
       } else if (profile.header.resolvedColorSpace ==
           ColorSpaceSignature.icSigGrayData) {
-        // TODO Implement
+        return _createMonochrome(profile, isInput: isInput, intent: intent);
       }
     }
     if (tag == null) {

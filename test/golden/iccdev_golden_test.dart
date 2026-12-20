@@ -7,33 +7,10 @@ import 'package:test/test.dart';
 
 import 'golden_harness.dart';
 
-const _gray = 'gray (monochrome TRC) profiles are not supported';
-const _nd = 'LUTs with 1, 2 or 5 and more inputs are not supported';
-
-/// Cases this library does not match yet, with the expected cause. Each fix
-/// removes its entries.
-const _knownFailures = <String, String>{
-  'v2-gray-trc.toPcs.perceptual': _gray,
-  'v2-gray-trc.toPcs.relative': _gray,
-  'v2-gray-trc-lab.toPcs.perceptual': _gray,
-  'v2-gray-trc-lab.toPcs.relative': _gray,
-  'v4-gray-lut.toPcs.perceptual': _nd,
-  'v4-gray-lut.toPcs.relative': _nd,
-  'v4-gray-trc.toPcs.relative': _gray,
-  'v4-gray-trc-lab.toPcs.relative': _gray,
-  'v2-6clr-lut16.toPcs.perceptual': _nd,
-  'v2-6clr-lut16.toPcs.relative': _nd,
-  'v2-gray-trc.fromPcs.relative': _gray,
-  'v2-gray-trc-lab.fromPcs.relative': _gray,
-  'v4-gray-trc.fromPcs.relative': _gray,
-  'v4-gray-trc-lab.fromPcs.relative': _gray,
-  'v2-6clr-lut16.toPcs.perceptual.linear': _nd,
-  'v4-gray-lut.toPcs.perceptual.linear': _nd,
-  'v2-gray-trc>srgb-v4.relative': _gray,
-  'v4-gray-trc>v4-gray-trc-lab.relative': _gray,
-  'japancolor>v2-gray-trc-lab.relative': _gray,
-  'v2-6clr-lut16>srgb-v4.perceptual': _nd,
-};
+/// Cases this library does not match yet, with the expected cause. Cases
+/// that need a feature this library does not have are skipped by
+/// [unsupportedReason] instead.
+const _knownFailures = <String, String>{};
 
 void main() {
   final data = GoldenData.load();

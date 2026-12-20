@@ -1,5 +1,11 @@
 /// Enumerations for the CMM.
-enum ColorProfileTransformType { transform3D, transform4D }
+enum ColorProfileTransformType {
+  transform3D,
+  transform4D,
+
+  /// 1, 2 or 5 to 15 inputs.
+  transformND,
+}
 
 /// Which rendering intent to use
 enum ColorProfileRenderingIntent {

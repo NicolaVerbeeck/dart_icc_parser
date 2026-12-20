@@ -149,6 +149,45 @@ final class ColorProfileCLUT {
     }
   }
 
+  /// Multilinear interpolation for any number of inputs, as iccDEV's
+  /// CIccCLUT::InterpND (its Interp5d and Interp6d give the same result).
+  Float64List interpolateNd(Float64List source) {
+    final inputs = inputChannelCount;
+    final fractions = Float64List(inputs);
+    var base = 0;
+    for (var i = 0; i < inputs; ++i) {
+      final max = maxGridPoints[i];
+      final position = source[i].clampDouble(0, 1.0) * max;
+      var cell = position.floor();
+      var fraction = position - cell;
+      if (cell >= max) {
+        cell = max - 1;
+        fraction = 1;
+      }
+      fractions[i] = fraction;
+      base += cell * dimensionSize[i];
+    }
+
+    final dest = Float64List(outputChannelCount);
+    for (var corner = 0; corner < 1 << inputs; ++corner) {
+      var weight = 1.0;
+      var offset = base;
+      for (var i = 0; i < inputs; ++i) {
+        if ((corner >> i) & 1 == 1) {
+          weight *= fractions[i];
+          offset += dimensionSize[i];
+        } else {
+          weight *= 1 - fractions[i];
+        }
+      }
+      if (weight == 0) continue;
+      for (var o = 0; o < outputChannelCount; ++o) {
+        dest[o] += weight * _getValue(offset + o);
+      }
+    }
+    return dest;
+  }
+
   Float64List interpolate4d(Float64List source) {
     final dest = Float64List(outputChannelCount);
     final mw = maxGridPoints[0];

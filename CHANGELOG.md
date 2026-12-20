@@ -1,5 +1,7 @@
 ## 0.3.0 (unreleased)
 
+- Support gray profiles: monochrome (gray TRC) profiles with an XYZ or Lab PCS in both directions, as in iccDEV, and gray LUT profiles
+- Support LUTs with 1, 2 and 5 to 15 inputs (gray, two colour and n-colour devices up to 15 inks), with multilinear CLUT interpolation
 - **Breaking**: PCS values at the ends of a chain use one encoding, whatever the profile: v4 Lab (L/100, (a+128)/255, (b+128)/255) and plain XYZ (D50 white at Y = 1). XYZ used to be scaled by 32768/65535, and lut16 profiles used the v2 Lab encoding
 - Add `ColorProfileCmm.buildTransformationsFromProfiles`, which works out the direction of each profile as iccDEV does, so a chain needs only its profiles. A chain can go on after a device link: the next profile takes the device values the link gives
 - **Breaking**: `buildTransformations` checks that transforms connect: PCS to PCS (with a conversion between their encodings), or the same device space; anything else throws `BadSpaceLinkException`. Device Lab and XYZ values between two colour space profiles are no longer treated as PCS values
