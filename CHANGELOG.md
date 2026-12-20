@@ -1,5 +1,6 @@
 ## 0.3.0 (unreleased)
 
+- Parse the metadata tag types: `desc` (v2 text description), `mluc`, `text`, `sf32` (such as the chromatic adaptation matrix), `sig `, `dtim`, `meas`, `view`, `chrm` and `clrt`. `ColorProfile` gets `description` and `copyright`
 - Add gamut (`gamt` tag) and preview (`pre0`-`pre2` tags, for soft proofing) transforms: `ColorProfileTransformLutType.gamut` and `.preview`, as in iccDEV
 - Add named colour profiles: the `ncl2` tag and `ColorProfileNamedColors`, which looks colours up by name and finds the nearest colour to a PCS value (CIE76), as iccDEV's CIccTagNamedColor2. A named colour gives its value in the PCS of the profile it is converted with (`pcsIn`, with `ColorProfileHeader.resolvedPcs`)
 - Add the saturation and absolute colorimetric rendering intents. Absolute colorimetric uses the relative colorimetric tags and scales the PCS from D50 to the media white point, as in iccDEV; a profile without a media white point tag uses its header illuminant, which makes it the same as relative colorimetric. `ColorProfileRenderingIntent` gets a `code` with the ICC intent number

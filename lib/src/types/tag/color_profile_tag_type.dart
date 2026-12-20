@@ -68,6 +68,9 @@ enum ColorProfileTagType {
   /// 'text'
   icSigTextType(0x74657874),
 
+  /// 'desc': the v2 textDescriptionType.
+  icSigTextDescriptionType(0x64657363),
+
   /// 'uf32'
   icSigU16Fixed16ArrayType(0x75663332),
 

@@ -5,6 +5,7 @@ import 'package:icc_parser/src/cmm/enums.dart';
 import 'package:icc_parser/src/error.dart';
 import 'package:icc_parser/src/types/color_profile_header.dart';
 import 'package:icc_parser/src/types/color_profile_tag_table.dart';
+import 'package:icc_parser/src/types/tag/basic/color_profile_basic_tags.dart';
 import 'package:icc_parser/src/types/tag/color_profile_tag.dart';
 import 'package:icc_parser/src/types/tag/color_profile_tags.dart';
 import 'package:icc_parser/src/utils/data_stream.dart';
@@ -92,6 +93,21 @@ class ColorProfile {
 
     return entry.read(stream);
   }
+
+  /// The profile description ('desc' tag), in English if the profile has
+  /// several languages, or null.
+  String? get description =>
+      _text(findTag(ICCColorProfileTag.icSigProfileDescriptionTag));
+
+  /// The copyright text ('cprt' tag), or null.
+  String? get copyright => _text(findTag(ICCColorProfileTag.icSigCopyrightTag));
+
+  static String? _text(ColorProfileTag? tag) => switch (tag) {
+    final ColorProfileTextDescriptionTag t => t.text,
+    final ColorProfileMultiLocalizedUnicodeTag t => t.textFor(),
+    final ColorProfileTextTag t => t.text,
+    _ => null,
+  };
 
   /// Returns if this profile is version 2 or not.
   bool get isVersion2 => header.version.value < 0x04000000;
