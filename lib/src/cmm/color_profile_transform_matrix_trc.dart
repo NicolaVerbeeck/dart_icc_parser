@@ -97,10 +97,15 @@ final class ColorProfileTransformMatrixTRC extends ColorProfileTransform {
     final pixel = sourcePixel.copy();
 
     if (isInput) {
+      // The curves are the profile's own TRCs, which map device values to
+      // linear ones: apply them forward.
       final applyCurve = curves;
-      final linR = applyCurve == null ? pixel[0] : applyCurve[0].find(pixel[0]);
-      final linG = applyCurve == null ? pixel[1] : applyCurve[1].find(pixel[1]);
-      final linB = applyCurve == null ? pixel[2] : applyCurve[2].find(pixel[2]);
+      final linR =
+          applyCurve == null ? pixel[0] : rgbClip(pixel[0], applyCurve[0]);
+      final linG =
+          applyCurve == null ? pixel[1] : rgbClip(pixel[1], applyCurve[1]);
+      final linB =
+          applyCurve == null ? pixel[2] : rgbClip(pixel[2], applyCurve[2]);
 
       pixel[0] =
           xyzScale(matrix.m00 * linR + matrix.m01 * linG + matrix.m02 * linB);
