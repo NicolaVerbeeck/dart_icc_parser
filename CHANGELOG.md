@@ -1,5 +1,9 @@
 ## 0.3.0 (unreleased)
 
+- **Breaking**: PCS values at the ends of a chain use one encoding, whatever the profile: v4 Lab (L/100, (a+128)/255, (b+128)/255) and plain XYZ (D50 white at Y = 1). XYZ used to be scaled by 32768/65535, and lut16 profiles used the v2 Lab encoding
+- Add `ColorProfileCmm.buildTransformationsFromProfiles`, which works out the direction of each profile as iccDEV does, so a chain needs only its profiles
+- **Breaking**: `buildTransformations` checks that transforms connect: PCS to PCS (with a conversion between their encodings), or the same device space; anything else throws `BadSpaceLinkException`. Device Lab and XYZ values between two colour space profiles are no longer treated as PCS values
+- A device link used from the PCS throws `BadSpaceLinkException`; an abstract profile is always used from PCS to PCS, in perceptual intent, as in iccDEV
 - **Breaking**: malformed profiles now fail with the new `IccFormatException` (a `FormatException`) instead of `RangeError`, `StateError`, assertion errors or a plain `Exception`, and a profile valid but not supported fails with `UnsupportedProfileException`; a missing tag is a `MissingTagException`. `DataStream` checks every read against its length, and its constructor checks that offset and length fit in the data
 - **Breaking**: `ColorProfile.findTag` returns a `ColorProfileUnknownTag` with the tag's bytes for tag types this library does not parse, instead of throwing. `ColorSpaceSignature` and `ColorProfileTagType` have an `unknown` value
 - Counts, sizes and offsets read from a profile are checked before anything is allocated for them (a 132 byte file could allocate gigabytes), as are LUT channel counts, CLUT grid sizes and precision, and lut16 table sizes. Data that is not an ICC profile (no `acsp` signature) is refused

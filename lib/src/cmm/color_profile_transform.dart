@@ -60,15 +60,26 @@ abstract class ColorProfileTransform {
     required bool useD2BTags,
   }) {
     var renderIntent = intent;
+    var input = isInput;
 
-    if (profile.header.resolvedDeviceClass == DeviceClass.link) {
-      renderIntent = ColorProfileRenderingIntent.perceptual;
+    switch (profile.header.resolvedDeviceClass) {
+      case DeviceClass.link:
+        // A device link goes from device to device: it has no PCS side.
+        if (!isInput) throw const BadSpaceLinkException();
+        renderIntent = ColorProfileRenderingIntent.perceptual;
+      case DeviceClass.abstract:
+        // An abstract profile goes from PCS to PCS, through its A2B0 tag.
+        input = true;
+        renderIntent = ColorProfileRenderingIntent.perceptual;
+      // ignore: no_default_cases
+      default:
+        break;
     }
     switch (lutType) {
       case ColorProfileTransformLutType.color:
         return _createLutColorTransform(
           profile: profile,
-          isInput: isInput,
+          isInput: input,
           intent: renderIntent,
           interpolation: interpolation,
           useD2BTags: useD2BTags,
@@ -152,6 +163,15 @@ abstract class ColorProfileTransform {
   @visibleForTesting
   bool get isAbstract =>
       profile.header.resolvedDeviceClass == DeviceClass.abstract;
+
+  /// Whether the values this transform takes are PCS values: true when it
+  /// is used from the PCS, and for an abstract profile.
+  bool get pcsAtSource => !isInput || isAbstract;
+
+  /// Whether the values this transform gives are PCS values: true when it is
+  /// used to the PCS, except for a device link, which gives device values.
+  bool get pcsAtDestination =>
+      isInput && profile.header.resolvedDeviceClass != DeviceClass.link;
 
   /// lut8 and lut16 tags apply their matrix to XYZ input only.
   static ColorProfileMBB _forInputSpace(

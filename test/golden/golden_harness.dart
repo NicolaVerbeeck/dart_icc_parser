@@ -166,6 +166,28 @@ List<List<double>> runGoldenCase(GoldenCaseData c, GoldenData data) {
   ];
 }
 
+/// Runs [c] with [ColorProfileCmm.buildTransformationsFromProfiles], which
+/// works out the direction of each profile instead of using the recorded
+/// ones.
+List<List<double>> runGoldenCaseFromProfiles(
+  GoldenCaseData c,
+  GoldenData data,
+) {
+  final cmm = ColorProfileCmm();
+  final steps = cmm.buildTransformationsFromProfiles(
+    [for (final step in c.steps) _profile(step.profile)],
+    intents: [for (final step in c.steps) _intent(step.intent)!],
+    interpolation: c.interpolation == 'linear'
+        ? ColorProfileInterpolation.linear
+        : ColorProfileInterpolation.tetrahedral,
+    sourceIsPcs: !c.steps.first.isInput,
+  );
+  return [
+    for (final row in data.inputs[c.inputSpace]!)
+      cmm.apply(steps, Float64List.fromList(row)).toList(),
+  ];
+}
+
 /// The largest difference between [actual] and the expected outputs of [c],
 /// with the row where it occurs. Infinite if the shapes differ: row -1 when
 /// the number of rows differs, the row when its number of values differs.
