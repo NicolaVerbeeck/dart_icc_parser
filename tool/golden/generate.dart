@@ -110,20 +110,8 @@ Future<void> main(List<String> args) async {
     });
   }
   temp.deleteSync(recursive: true);
-  if (failed.isNotEmpty) {
-    // Keep the expected values as they are: a case missing from them would
-    // silently not be tested.
-    stderr.writeln(
-      '${failed.length} cases failed, expected.json is not '
-      'written: ${failed.join(', ')}',
-    );
-    exit(1);
-  }
 
-  // 4: the expected values.
-  File('$_goldenDir/expected.json').writeAsStringSync(_json(version, cases));
-
-  // 5: the named colour cases, whose inputs or outputs are names.
+  // 4: the named colour cases, whose inputs or outputs are names.
   final named = <Map<String, Object?>>[];
   final namedTemp = Directory.systemTemp.createTempSync('icc_golden_named');
   for (final c in goldenNamedCases) {
@@ -161,6 +149,7 @@ Future<void> main(List<String> args) async {
         'FAILED ${c.id}: exit ${result.exitCode}, '
         '${rows.length} rows\n${result.stdout}${result.stderr}',
       );
+      failed.add(c.id);
       continue;
     }
     named.add({
@@ -174,6 +163,18 @@ Future<void> main(List<String> args) async {
     });
   }
   namedTemp.deleteSync(recursive: true);
+  if (failed.isNotEmpty) {
+    // Keep the expected values as they are: a case missing from them would
+    // silently not be tested.
+    stderr.writeln(
+      '${failed.length} cases failed, the expected values are not '
+      'written: ${failed.join(', ')}',
+    );
+    exit(1);
+  }
+
+  // 5: the expected values.
+  File('$_goldenDir/expected.json').writeAsStringSync(_json(version, cases));
   File('$_goldenDir/expected_named.json').writeAsStringSync(
     const JsonEncoder.withIndent('  ').convert({
       'generator': 'tool/golden/generate.dart',
