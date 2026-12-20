@@ -501,7 +501,9 @@ final class Unsigned64Number {
   factory Unsigned64Number.fromBytes(ByteData bytes, {int offset = 0}) {
     assert(bytes.lengthInBytes >= offset + 8);
 
-    final value = Int64.fromBytesBigEndian(bytes.buffer.asUint8List(offset));
+    final value = Int64.fromBytesBigEndian(
+      Uint8List.sublistView(bytes, offset, offset + 8),
+    );
     return Unsigned64Number(value);
   }
 

@@ -339,6 +339,24 @@ void main() {
                 Unsigned64Number(Int64(0x843111FF424411FB)).hashCode,
             false);
       });
+      test('Test read from a view that does not start at 0', () {
+        final buffer = Uint8List.fromList([
+          0xEE, 0xEE, 0xEE, //
+          0x84, 0x31, 0x11, 0xFF, 0x42, 0x44, 0x11, 0xFF, //
+          0xEE,
+        ]);
+        final view = ByteData.sublistView(buffer, 3);
+        expect(
+            Unsigned64Number.fromBytes(view).value,
+            // ignore: avoid_js_rounded_ints
+            Int64(0x843111FF424411FF));
+        expect(
+            Unsigned64Number.fromBytes(ByteData.sublistView(buffer, 2),
+                    offset: 1)
+                .value,
+            // ignore: avoid_js_rounded_ints
+            Int64(0x843111FF424411FF));
+      });
       test('Test write', () {
         final value = Unsigned64Number.fromBytes(
             _byteDataOf([0x84, 0x31, 0x11, 0xFF, 0x42, 0x44, 0x11, 0xFF]));

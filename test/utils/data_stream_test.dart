@@ -48,8 +48,33 @@ void main() {
       expect(value, [0x02, 0x03, 0x04]);
       expect(stream.position, 4);
     });
+    test('Test read bytes from a view that does not start at 0', () {
+      final stream = dataStreamOfView([0x01, 0x02, 0x03, 0x04, 0x05]);
+      stream.seek(1);
+      final value = stream.readBytes(3);
+      expect(value, [0x02, 0x03, 0x04]);
+      expect(stream.position, 4);
+    });
+    test('Test read bytes from a view with a stream offset', () {
+      final stream = DataStream(
+        data: ByteData.sublistView(
+            Uint8List.fromList([0xFF, 0xFF, 0x01, 0x02, 0x03, 0x04, 0x05]), 2),
+        length: 3,
+        offset: 2,
+      );
+      final value = stream.readBytes(2);
+      expect(value, [0x03, 0x04]);
+      expect(stream.position, 2);
+    });
     test('Test read uint64', () {
       final stream = dataStreamOf(_dateTimeData);
+      final value = stream.readUnsigned64Number();
+      // ignore: avoid_js_rounded_ints
+      expect(value.value.toInt(), 562387012058415110);
+      expect(stream.position, 8);
+    });
+    test('Test read uint64 from a view that does not start at 0', () {
+      final stream = dataStreamOfView(_dateTimeData);
       final value = stream.readUnsigned64Number();
       // ignore: avoid_js_rounded_ints
       expect(value.value.toInt(), 562387012058415110);
@@ -132,6 +157,21 @@ void main() {
 DataStream dataStreamOf(List<int> bytes) {
   final buffer = Uint8List.fromList(bytes).buffer;
   final data = ByteData.view(buffer);
+  return DataStream(
+    data: data,
+    length: bytes.length,
+    offset: 0,
+  );
+}
+
+/// Creates a stream over [bytes] through a view that starts a few bytes into
+/// a larger buffer, the way a profile embedded in another file would be.
+DataStream dataStreamOfView(List<int> bytes) {
+  const padding = 7;
+  final buffer = Uint8List(padding + bytes.length + padding)
+    ..fillRange(0, padding + bytes.length + padding, 0xEE)
+    ..setAll(padding, bytes);
+  final data = ByteData.sublistView(buffer, padding, padding + bytes.length);
   return DataStream(
     data: data,
     length: bytes.length,
