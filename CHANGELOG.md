@@ -6,6 +6,10 @@
 - Fix 3 input LUTs with fewer than 3 outputs (Lab to gray) crashing
 - Apply the lut8/lut16 matrix to XYZ input, as the ICC specification says
 - Fix a debug-mode assertion for a v2 CMYK profile alone in perceptual intent
+- Fix one-entry gamma curves (`curv` with a u8Fixed8 gamma, as in many v2 RGB profiles) being treated as identity: matrix/TRC profiles such as Adobe RGB (1998) were converted as if linear
+- Parametric curves no longer return NaN for input below their domain (a negative value under a fractional gamma counts as 0, as in iccDEV), guard `a = 0`, and use the power segment from `d` onwards as the specification says
+- NaN input to a curve or a CLUT counts as 0 instead of 1 or a crash
+- Parametric curves of an unknown function type read 4-byte parameters; a curve whose parameters do not fit in the tag throws the new `IccFormatException`
 
 ## 0.2.0
 

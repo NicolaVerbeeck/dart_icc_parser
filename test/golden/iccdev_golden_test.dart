@@ -13,10 +13,6 @@ const _pcs =
     'black point mapping), not v4 Lab and plain XYZ';
 const _gray = 'gray (monochrome TRC) profiles are not supported';
 const _nd = 'LUTs with 1, 2 or 5 and more inputs are not supported';
-const _paraDomain =
-    'parametric curves return NaN below their domain, '
-    'which the CLUT then treats as 1';
-const _gamma = 'one-entry gamma curves are treated as identity';
 const _noClip =
     'Lab to XYZ clamps below the CIE linear segment, as iccDEV '
     'did before its #3088';
@@ -30,14 +26,14 @@ const _knownFailures = <String, String>{
   'japancolor.toPcs.perceptual': _noClip,
   'japancolor.toPcs.relative': _pcs,
   'gamma-1.0000000000.toPcs.relative': _pcs,
-  'gamma-1.796875.toPcs.relative': '$_pcs; $_gamma',
-  'gamma-2.20703125.toPcs.relative': '$_pcs; $_gamma',
-  'gamma-2.3984375.toPcs.relative': '$_pcs; $_gamma',
+  'gamma-1.796875.toPcs.relative': _pcs,
+  'gamma-2.20703125.toPcs.relative': _pcs,
+  'gamma-2.3984375.toPcs.relative': _pcs,
   'para-gamma-2.4.toPcs.perceptual': _pcs,
   'para-gamma-2.4.toPcs.relative': _pcs,
   'lcd-display.toPcs.relative': _pcs,
-  'v2-rgb-matrix-trc.toPcs.perceptual': '$_pcs; $_gamma',
-  'v2-rgb-matrix-trc.toPcs.relative': '$_pcs; $_gamma',
+  'v2-rgb-matrix-trc.toPcs.perceptual': _pcs,
+  'v2-rgb-matrix-trc.toPcs.relative': _pcs,
   'v2-gray-trc.toPcs.perceptual': _gray,
   'v2-gray-trc.toPcs.relative': _gray,
   'v2-gray-trc-lab.toPcs.perceptual': _gray,
@@ -67,8 +63,6 @@ const _knownFailures = <String, String>{
   'v2-rgb-lut8.fromPcs.perceptual': _pcs,
   'v2-cmyk-lut16.fromPcs.perceptual': _pcs,
   'v2-cmyk-lut16.fromPcs.relative': _pcs,
-  'v4-cmyk-mab.fromPcs.perceptual': _paraDomain,
-  'v4-cmyk-mab.fromPcs.relative': _paraDomain,
   'v4-gray-trc.fromPcs.relative': _gray,
   'v4-gray-trc-lab.fromPcs.relative': _gray,
   'v2-rgb-lut16-xyz.fromPcs.perceptual': _pcs,
@@ -79,17 +73,12 @@ const _knownFailures = <String, String>{
   'japancolor.toPcs.perceptual.linear': _noClip,
   'v2-6clr-lut16.toPcs.perceptual.linear': _nd,
   'v4-gray-lut.toPcs.perceptual.linear': _nd,
-  'v4-cmyk-mab.fromPcs.relative.linear': _paraDomain,
   'japancolor>srgb-v4.perceptual': _noClip,
   'para-gamma-2.4>v2-cmyk-lut16.perceptual': _perceptual,
-  'v2-rgb-matrix-trc>v4-cmyk-mab.perceptual': '$_gamma; $_paraDomain',
-  'v2-rgb-matrix-trc>v4-cmyk-mab.relative': '$_gamma; $_paraDomain',
-  'gamma-2.20703125>gamma-1.796875.relative': _gamma,
   'v2-gray-trc>srgb-v4.relative': _gray,
   'v4-gray-trc>v4-gray-trc-lab.relative': _gray,
   'japancolor>v2-gray-trc-lab.relative': _gray,
   'v2-6clr-lut16>srgb-v4.perceptual': _nd,
-  'v2-rgb-matrix-trc>srgb-v4>link-rgb-cmyk.relative': '$_gamma; $_paraDomain',
 };
 
 void main() {

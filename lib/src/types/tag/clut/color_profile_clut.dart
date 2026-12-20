@@ -418,8 +418,12 @@ final class ColorProfileCLUT {
   }
 }
 
-extension _NumExt on num {
+extension _NumExt on double {
+  /// Clamps to 0..1 for a CLUT grid; NaN counts as 0, as in iccDEV's
+  /// icClutGridClamp.
   double clampDouble(double min, double max) {
-    return clamp(min, max).toDouble();
+    if (!(this > min)) return min;
+    if (this > max) return max;
+    return this;
   }
 }
