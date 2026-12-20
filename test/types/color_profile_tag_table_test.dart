@@ -9,30 +9,34 @@ import 'package:test/test.dart';
 void main() {
   group('ColorProfileTagTable tests', () {
     test('Test read', () {
-      final table = ColorProfileTagTable.fromBytes(_dataStreamOf([
-        0x00, 0x00, 0x00, 0x02, // tagCount
-        0x01, 0x02, 0x03, 0x04, // signature
-        0x05, 0x06, 0x07, 0x08, // offset
-        0x09, 0x0A, 0x0B, 0x0C, // elementSize
-        0x01, 0x02, 0x03, 0x04, // signature
-        0x05, 0x06, 0x07, 0x08, // offset
-        0x09, 0x0A, 0x0B, 0x0C, // elementSize
-      ]));
+      final table = ColorProfileTagTable.fromBytes(
+        _dataStreamOf([
+          0x00, 0x00, 0x00, 0x02, // tagCount
+          0x01, 0x02, 0x03, 0x04, // signature
+          0x05, 0x06, 0x07, 0x08, // offset
+          0x09, 0x0A, 0x0B, 0x0C, // elementSize
+          0x01, 0x02, 0x03, 0x04, // signature
+          0x05, 0x06, 0x07, 0x08, // offset
+          0x09, 0x0A, 0x0B, 0x0C, // elementSize
+        ]),
+      );
       expect(table.length, 2);
       expect(
-          table[0],
-          const ColorProfileTagEntry(
-            signature: Unsigned32Number(0x01020304),
-            offset: Unsigned32Number(0x05060708),
-            elementSize: Unsigned32Number(0x090A0B0C),
-          ));
+        table[0],
+        const ColorProfileTagEntry(
+          signature: Unsigned32Number(0x01020304),
+          offset: Unsigned32Number(0x05060708),
+          elementSize: Unsigned32Number(0x090A0B0C),
+        ),
+      );
       expect(
-          table[1],
-          const ColorProfileTagEntry(
-            signature: Unsigned32Number(0x01020304),
-            offset: Unsigned32Number(0x05060708),
-            elementSize: Unsigned32Number(0x090A0B0C),
-          ));
+        table[1],
+        const ColorProfileTagEntry(
+          signature: Unsigned32Number(0x01020304),
+          offset: Unsigned32Number(0x05060708),
+          elementSize: Unsigned32Number(0x090A0B0C),
+        ),
+      );
     });
     test('Test write is not allowed', () {
       const table = ColorProfileTagTable([
@@ -40,7 +44,7 @@ void main() {
           signature: Unsigned32Number(0x01020304),
           offset: Unsigned32Number(0x05060708),
           elementSize: Unsigned32Number(0x090A0B0C),
-        )
+        ),
       ]);
       expect(() {
         table[0] = const ColorProfileTagEntry(
@@ -52,36 +56,40 @@ void main() {
       expect(() => table.length = 2, throwsArgumentError);
     });
     test('Test equality', () {
-      final table = ColorProfileTagTable.fromBytes(_dataStreamOf([
-        0x00, 0x00, 0x00, 0x02, // tagCount
-        0x01, 0x02, 0x03, 0x04, // signature
-        0x05, 0x06, 0x07, 0x08, // offset
-        0x09, 0x0A, 0x0B, 0x0C, // elementSize
-        0x01, 0x02, 0x03, 0x04, // signature
-        0x05, 0x06, 0x07, 0x08, // offset
-        0x09, 0x0A, 0x0B, 0x0C, // elementSize
-      ]));
+      final table = ColorProfileTagTable.fromBytes(
+        _dataStreamOf([
+          0x00, 0x00, 0x00, 0x02, // tagCount
+          0x01, 0x02, 0x03, 0x04, // signature
+          0x05, 0x06, 0x07, 0x08, // offset
+          0x09, 0x0A, 0x0B, 0x0C, // elementSize
+          0x01, 0x02, 0x03, 0x04, // signature
+          0x05, 0x06, 0x07, 0x08, // offset
+          0x09, 0x0A, 0x0B, 0x0C, // elementSize
+        ]),
+      );
       const secondTable = ColorProfileTagTable([
-        ColorProfileTagEntry(
-            signature: Unsigned32Number(0x01020304),
-            offset: Unsigned32Number(0x05060708),
-            elementSize: Unsigned32Number(0x090A0B0C)),
         ColorProfileTagEntry(
           signature: Unsigned32Number(0x01020304),
           offset: Unsigned32Number(0x05060708),
           elementSize: Unsigned32Number(0x090A0B0C),
-        )
+        ),
+        ColorProfileTagEntry(
+          signature: Unsigned32Number(0x01020304),
+          offset: Unsigned32Number(0x05060708),
+          elementSize: Unsigned32Number(0x090A0B0C),
+        ),
       ]);
       const thirdTable = ColorProfileTagTable([
         ColorProfileTagEntry(
-            signature: Unsigned32Number(0x01020304),
-            offset: Unsigned32Number(0x05060708),
-            elementSize: Unsigned32Number(0x090A0B0C)),
+          signature: Unsigned32Number(0x01020304),
+          offset: Unsigned32Number(0x05060708),
+          elementSize: Unsigned32Number(0x090A0B0C),
+        ),
         ColorProfileTagEntry(
           signature: Unsigned32Number(0x01020303),
           offset: Unsigned32Number(0x05060708),
           elementSize: Unsigned32Number(0x090A0B0C),
-        )
+        ),
       ]);
       expect(table, secondTable);
       expect(table.hashCode, secondTable.hashCode);
@@ -91,14 +99,15 @@ void main() {
     test('Test write', () {
       const table = ColorProfileTagTable([
         ColorProfileTagEntry(
-            signature: Unsigned32Number(0x01020304),
-            offset: Unsigned32Number(0x05060708),
-            elementSize: Unsigned32Number(0x090A0B0C)),
+          signature: Unsigned32Number(0x01020304),
+          offset: Unsigned32Number(0x05060708),
+          elementSize: Unsigned32Number(0x090A0B0C),
+        ),
         ColorProfileTagEntry(
           signature: Unsigned32Number(0x01020304),
           offset: Unsigned32Number(0x05060708),
           elementSize: Unsigned32Number(0x090A0B0C),
-        )
+        ),
       ]);
       final data = ByteData(4 + 2 * 12);
       table.toBytes(data, 0);
@@ -118,9 +127,5 @@ void main() {
 DataStream _dataStreamOf(List<int> bytes) {
   final buffer = Uint8List.fromList(bytes).buffer;
   final data = ByteData.view(buffer);
-  return DataStream(
-    data: data,
-    length: bytes.length,
-    offset: 0,
-  );
+  return DataStream(data: data, length: bytes.length, offset: 0);
 }

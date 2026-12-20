@@ -36,7 +36,7 @@ final class Float32Number {
   String toString() {
     return 'Float32Number{value: $value}';
   }
-// coverage:ignore-end
+  // coverage:ignore-end
 }
 
 /// Date time representation, in UTC
@@ -115,7 +115,7 @@ final class DateTimeNumber {
     return 'DateTimeNumber{year: $year, month: $month, day: $day, hour: $hour, minute: $minute, second: $second}';
   }
 
-// coverage:ignore-end
+  // coverage:ignore-end
 
   /// Writes the [DateTimeNumber] to the given [data] starting at [offset].
   /// [data] must hold at least 12 bytes starting at [offset].
@@ -140,10 +140,7 @@ final class PositionNumber {
   final int size;
 
   /// Creates a new [PositionNumber] with the given [offset] and [size]
-  const PositionNumber({
-    required this.offset,
-    required this.size,
-  });
+  const PositionNumber({required this.offset, required this.size});
 
   /// Creates a new [PositionNumber] from the given [bytes] starting at [offset].
   /// [bytes] must hold at least 8 bytes starting at [offset].
@@ -171,7 +168,7 @@ final class PositionNumber {
   String toString() {
     return 'PositionNumber{offset: $offset, size: $size}';
   }
-// coverage:ignore-end
+  // coverage:ignore-end
 }
 
 /// An 8-byte value, used to associate a normalized device code with a measurement
@@ -196,8 +193,10 @@ final class Response16Number {
     assert(bytes.lengthInBytes >= offset + 8);
     return Response16Number(
       number: bytes.getUint16(offset),
-      measurementValue:
-          Signed15Fixed16Number.fromBytes(bytes, offset: offset + 4),
+      measurementValue: Signed15Fixed16Number.fromBytes(
+        bytes,
+        offset: offset + 4,
+      ),
     );
   }
 
@@ -217,7 +216,7 @@ final class Response16Number {
   String toString() {
     return 'Response16Number{number: $number, measurementValue: $measurementValue}';
   }
-// coverage:ignore-end
+  // coverage:ignore-end
 }
 
 /// Fixed 4 byte quantity which has 16 fractional bits and 15 integer bits, preceded by a sign bit
@@ -265,7 +264,7 @@ final class Signed15Fixed16Number {
     return 'Signed15Fixed16Number{integerPart: $integerPart, '
         'fractionalPart: $fractionalPart, value: $value}';
   }
-// coverage:ignore-end
+  // coverage:ignore-end
 
   /// Writes the [Signed15Fixed16Number] to the given [data] starting at [offset].
   /// [data] must hold at least 4 bytes starting at [offset].
@@ -319,7 +318,7 @@ final class Unsigned16Fixed16Number {
   String toString() {
     return 'Unsigned16Fixed16Number{integerPart: $integerPart, fractionalPart: $fractionalPart}';
   }
-// coverage:ignore-end
+  // coverage:ignore-end
 }
 
 /// Fixed 2 byte quantity which has 15 fractional bits and 1 integer bit (unsigned)
@@ -368,7 +367,7 @@ final class Unsigned1Fixed15Number {
   String toString() {
     return 'Unsigned1Fixed15Number{integerPart: $integerPart, fractionalPart: $fractionalPart}';
   }
-// coverage:ignore-end
+  // coverage:ignore-end
 }
 
 /// Fixed 2 byte quantity which has 8 fractional bits and 8 integer bits (unsigned)
@@ -415,7 +414,7 @@ final class Unsigned8Fixed8Number {
   String toString() {
     return 'Unsigned8Fixed8Number{integerPart: $integerPart, fractionalPart: $fractionalPart}';
   }
-// coverage:ignore-end
+  // coverage:ignore-end
 }
 
 /// Fixed 2 byte unsigned integer
@@ -449,7 +448,7 @@ final class Unsigned16Number {
   String toString() {
     return 'Unsigned16Number{value: $value}';
   }
-// coverage:ignore-end
+  // coverage:ignore-end
 }
 
 /// Fixed 4 byte unsigned integer
@@ -483,7 +482,7 @@ final class Unsigned32Number {
   String toString() {
     return 'Unsigned32Number{value: $value}';
   }
-// coverage:ignore-end
+  // coverage:ignore-end
 }
 
 /// Fixed 8 byte unsigned integer
@@ -522,7 +521,7 @@ final class Unsigned64Number {
   String toString() {
     return 'Unsigned64Number{value: $value}';
   }
-// coverage:ignore-end
+  // coverage:ignore-end
 
   /// Writes the value to the given [data] starting at [offset].
   /// [data] must hold at least 8 bytes starting at [offset].
@@ -582,11 +581,7 @@ final class XYZNumber {
   final Signed15Fixed16Number z;
 
   /// Creates a new [XYZNumber] with the given [x], [y] and [z]
-  const XYZNumber({
-    required this.x,
-    required this.y,
-    required this.z,
-  });
+  const XYZNumber({required this.x, required this.y, required this.z});
 
   /// Creates a new [XYZNumber] from the given [bytes] starting at [offset].
   /// [bytes] must hold at least 12 bytes starting at [offset].
@@ -622,7 +617,7 @@ final class XYZNumber {
   String toString() {
     return 'XYZNumber{x: $x, y: $y, z: $z}';
   }
-// coverage:ignore-end
+  // coverage:ignore-end
 
   /// Writes the value to the given [data] starting at [offset].
   /// [data] must hold at least 12 bytes starting at [offset].

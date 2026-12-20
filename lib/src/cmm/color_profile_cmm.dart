@@ -35,7 +35,7 @@ class ColorProfileCmm {
           transform: transformations.first,
           useDestinationPCSConversion: true,
           useSourcePCSConversion: true,
-        )
+        ),
       ];
     }
 
@@ -43,9 +43,7 @@ class ColorProfileCmm {
         .map((e) => _TransformationStepHolder(transform: e))
         .toList();
 
-    final outputHolders = <_TransformationStepHolder>[
-      holders.first,
-    ];
+    final outputHolders = <_TransformationStepHolder>[holders.first];
 
     for (var i = 1; i < transformations.length; ++i) {
       final last = holders[i - 1];
@@ -57,8 +55,10 @@ class ColorProfileCmm {
         last.useDestinationPCSConversion = false;
         next.useSourcePCSConversion = false;
 
-        final pcsTransform =
-            ColorProfilePCSTransform.connect(last.transform, next.transform);
+        final pcsTransform = ColorProfilePCSTransform.connect(
+          last.transform,
+          next.transform,
+        );
         if (pcsTransform != null) {
           outputHolders.add(_TransformationStepHolder(transform: pcsTransform));
         }
@@ -67,11 +67,13 @@ class ColorProfileCmm {
     }
 
     return outputHolders
-        .map((e) => ColorProfileTransformationStep(
-              transform: e.transform,
-              useDestinationPCSConversion: e.useDestinationPCSConversion,
-              useSourcePCSConversion: e.useSourcePCSConversion,
-            ))
+        .map(
+          (e) => ColorProfileTransformationStep(
+            transform: e.transform,
+            useDestinationPCSConversion: e.useDestinationPCSConversion,
+            useSourcePCSConversion: e.useSourcePCSConversion,
+          ),
+        )
         .toList();
   }
 }
@@ -81,9 +83,7 @@ class _TransformationStepHolder {
   bool useDestinationPCSConversion = true;
   bool useSourcePCSConversion = true;
 
-  _TransformationStepHolder({
-    required this.transform,
-  });
+  _TransformationStepHolder({required this.transform});
 }
 
 /// A single step in the color profile transformation.

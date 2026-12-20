@@ -8,11 +8,12 @@ void main() {
   group('ColorProfileTagLutBToA', () {
     test('Test invalid signature throws', () {
       expect(
-          () => ColorProfileTagLutBToA.fromBytes(
-                dataStreamOf([0, 0, 0, 0, 0, 0, 0, 0]),
-                size: 8,
-              ),
-          throwsA(isA<InvalidSignatureException>()));
+        () => ColorProfileTagLutBToA.fromBytes(
+          dataStreamOf([0, 0, 0, 0, 0, 0, 0, 0]),
+          size: 8,
+        ),
+        throwsA(isA<InvalidSignatureException>()),
+      );
     });
   });
 }

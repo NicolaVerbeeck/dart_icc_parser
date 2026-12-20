@@ -73,5 +73,5 @@ final class ColorProfileTagEntry {
     return 'ICCTag{signature: $signature, offset: $offset,'
         ' elementSize: $elementSize, knownTag: $knownTag}';
   }
-// coverage:ignore-end
+  // coverage:ignore-end
 }

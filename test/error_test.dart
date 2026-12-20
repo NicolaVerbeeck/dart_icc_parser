@@ -6,8 +6,10 @@ void main() {
   group('Error tests', () {
     test('Test MissingTagException', () {
       final exception = MissingTagException(ICCColorProfileTag.icSigAToB0Tag);
-      expect(exception.toString(),
-          "Missing required tag: ${ICCColorProfileTag.icSigAToB0Tag}");
+      expect(
+        exception.toString(),
+        "Missing required tag: ${ICCColorProfileTag.icSigAToB0Tag}",
+      );
     });
 
     test('Test BadSpaceLinkException', () {

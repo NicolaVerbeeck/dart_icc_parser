@@ -8,11 +8,12 @@ void main() {
   group('ColorProfileTagParametricCurve', () {
     test('Test invalid signature throws', () {
       expect(
-          () => ColorProfileTagParametricCurve.fromBytes(
-                dataStreamOf([0, 0, 0, 0, 0, 0, 0, 0]),
-                size: 8,
-              ),
-          throwsA(isA<InvalidSignatureException>()));
+        () => ColorProfileTagParametricCurve.fromBytes(
+          dataStreamOf([0, 0, 0, 0, 0, 0, 0, 0]),
+          size: 8,
+        ),
+        throwsA(isA<InvalidSignatureException>()),
+      );
     });
   });
 }

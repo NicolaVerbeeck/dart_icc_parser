@@ -53,7 +53,8 @@ class Matrix3x3 {
     final m37 = _matrix[3] * _matrix[7];
     final m64 = _matrix[6] * _matrix[4];
 
-    final det = _matrix[0] * (m48 - m75) -
+    final det =
+        _matrix[0] * (m48 - m75) -
         _matrix[1] * (m38 - m65) +
         _matrix[2] * (m37 - m64);
 

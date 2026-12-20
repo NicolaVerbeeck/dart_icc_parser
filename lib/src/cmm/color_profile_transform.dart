@@ -111,7 +111,10 @@ abstract class ColorProfileTransform {
     if (space == ColorSpaceSignature.icSigLabData) {
       if (useLegacyPCS) {
         ColorProfilePCSUtils.lab2ToXyz(
-            source: source, dest: dest, noClip: true);
+          source: source,
+          dest: dest,
+          noClip: true,
+        );
       } else {
         ColorProfilePCSUtils.labToXyz(source: source, dest: dest, noClip: true);
       }
@@ -195,12 +198,14 @@ abstract class ColorProfileTransform {
 
     if (isInput) {
       if (useD2BTags) {
-        tag = profile
-            .findTag(ICCColorProfileTag.icSigDToB0Tag.offsetWithIntent(intent));
+        tag = profile.findTag(
+          ICCColorProfileTag.icSigDToB0Tag.offsetWithIntent(intent),
+        );
       }
       if (useColorimetricTags && tag == null) {
-        tag = profile
-            .findTag(ICCColorProfileTag.icSigAToB0Tag.offsetWithIntent(intent));
+        tag = profile.findTag(
+          ICCColorProfileTag.icSigAToB0Tag.offsetWithIntent(intent),
+        );
         tag ??= profile.findTag(ICCColorProfileTag.icSigAToB0Tag);
         tag ??= profile.findTag(ICCColorProfileTag.icSigAToB1Tag);
       }
@@ -253,7 +258,8 @@ abstract class ColorProfileTransform {
         ColorSpaceSignature.icSigCmykData =>
           ColorProfileTransformType.transform4D,
         _ => throw Exception(
-            'Unsupported color space ${profile.header.resolvedColorSpace}'),
+          'Unsupported color space ${profile.header.resolvedColorSpace}',
+        ),
       };
       return _createTransformFromTypeAndTag(
         type: transformType,
@@ -271,12 +277,14 @@ abstract class ColorProfileTransform {
     }
     // Not input
     if (useD2BTags) {
-      tag = profile
-          .findTag(ICCColorProfileTag.icSigBToD0Tag.offsetWithIntent(intent));
+      tag = profile.findTag(
+        ICCColorProfileTag.icSigBToD0Tag.offsetWithIntent(intent),
+      );
     }
     if (useColorimetricTags) {
-      tag ??= profile
-          .findTag(ICCColorProfileTag.icSigBToA0Tag.offsetWithIntent(intent));
+      tag ??= profile.findTag(
+        ICCColorProfileTag.icSigBToA0Tag.offsetWithIntent(intent),
+      );
       tag ??= profile.findTag(ICCColorProfileTag.icSigBToA0Tag);
     }
     if (tag?.type == ColorProfileTagType.icSigMultiProcessElementType) {
@@ -341,11 +349,8 @@ abstract class ColorProfileTransform {
   static const _icPerceptualRefWhiteY = 1.0000;
   static const _icPerceptualRefWhiteZ = 0.8249;
 
-  static ({
-    bool adjustPCS,
-    Float64List? pcsScale,
-    Float64List? pcsOffset,
-  }) _begin({
+  static ({bool adjustPCS, Float64List? pcsScale, Float64List? pcsOffset})
+  _begin({
     required ColorProfileRenderingIntent intent,
     required ColorProfile profile,
     required bool hasPerceptualHandling,
@@ -381,11 +386,7 @@ abstract class ColorProfileTransform {
       }
     }
 
-    return (
-      adjustPCS: adjustPCS,
-      pcsScale: pcsScale,
-      pcsOffset: pcsOffset,
-    );
+    return (adjustPCS: adjustPCS, pcsScale: pcsScale, pcsOffset: pcsOffset);
   }
 
   /// Gets the color space of the transformation's destination.

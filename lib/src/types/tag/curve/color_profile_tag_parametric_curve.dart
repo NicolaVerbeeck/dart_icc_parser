@@ -43,8 +43,10 @@ final class ColorProfileTagParametricCurve extends ColorProfileCurve {
     // 12 is the size of the header, 2 is the size of each parameter
     final fallBack = (size - 12) ~/ 2;
 
-    final numberOfParameters =
-        _numberOfParametersForFunction(functionType, fallBack);
+    final numberOfParameters = _numberOfParametersForFunction(
+      functionType,
+      fallBack,
+    );
     final dParam = generateFloat64List(
       numberOfParameters,
       (_) => data.readSigned15Fixed16Number().value,
@@ -96,27 +98,19 @@ final class ColorProfileTagParametricCurve extends ColorProfileCurve {
     }
   }
 
-  static int _numberOfParametersForFunction(
-    int functionType,
-    int fallBack,
-  ) {
+  static int _numberOfParametersForFunction(int functionType, int fallBack) {
     var numberOfParameters = fallBack;
     switch (functionType) {
       case 0:
         numberOfParameters = 1;
-        break;
       case 1:
         numberOfParameters = 3;
-        break;
       case 2:
         numberOfParameters = 4;
-        break;
       case 3:
         numberOfParameters = 5;
-        break;
       case 4:
         numberOfParameters = 7;
-        break;
     }
     return numberOfParameters;
   }

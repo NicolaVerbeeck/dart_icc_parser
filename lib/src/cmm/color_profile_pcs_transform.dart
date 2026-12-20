@@ -16,15 +16,13 @@ class ColorProfilePCSTransform extends ColorProfileTransform {
   @visibleForTesting
   List<ColorProfilePcsStep> get steps => _steps;
 
-  const ColorProfilePCSTransform({
-    required super.profile,
-    required List<ColorProfilePcsStep> steps,
-  })  : _steps = steps,
-        super(
-            pcsOffset: null,
-            pcsScale: null,
-            doAdjustPCS: false,
-            isInput: false);
+  const ColorProfilePCSTransform({required super.profile, required this._steps})
+    : super(
+        pcsOffset: null,
+        pcsScale: null,
+        doAdjustPCS: false,
+        isInput: false,
+      );
 
   static ColorProfilePCSTransform? connect(
     ColorProfileTransform source,
@@ -40,19 +38,14 @@ class ColorProfilePCSTransform extends ColorProfileTransform {
     switch (sourceSpace) {
       case ColorSpaceSignature.icSigLabData:
         steps = _createStepsForSourceLabSpace(source, destination);
-        break;
       case ColorSpaceSignature.icSigXYZData:
         steps = _createStepsForSourceXYZSpace(source, destination);
-        break;
       // ignore: no_default_cases
       default:
         break;
     }
     if (steps.isEmpty) return null;
-    return ColorProfilePCSTransform(
-      profile: source.profile,
-      steps: steps,
-    );
+    return ColorProfilePCSTransform(profile: source.profile, steps: steps);
   }
 
   static List<ColorProfilePcsStep> _createStepsForSourceLabSpace(
@@ -71,16 +64,20 @@ class ColorProfilePCSTransform extends ColorProfileTransform {
           steps.add(ColorProfileLabToXyz.create(source.profile));
         }
         if (source.doAdjustPCS) {
-          steps.add(ColorProfileScale3.create(
-            source.pcsScale![0],
-            source.pcsScale![1],
-            source.pcsScale![2],
-          ));
-          steps.add(ColorProfileOffset3.create(
-            source.pcsOffset![0],
-            source.pcsOffset![1],
-            source.pcsOffset![2],
-          ));
+          steps.add(
+            ColorProfileScale3.create(
+              source.pcsScale![0],
+              source.pcsScale![1],
+              source.pcsScale![2],
+            ),
+          );
+          steps.add(
+            ColorProfileOffset3.create(
+              source.pcsOffset![0],
+              source.pcsOffset![1],
+              source.pcsOffset![2],
+            ),
+          );
         }
         final xyzConvertStep = ColorProfileXYZConvertStep.create(
           source,
@@ -90,23 +87,26 @@ class ColorProfilePCSTransform extends ColorProfileTransform {
           steps.add(xyzConvertStep);
         }
         if (destination.doAdjustPCS) {
-          steps.add(ColorProfileOffset3.create(
-            destination.pcsOffset![0] / destination.pcsScale![0],
-            destination.pcsOffset![1] / destination.pcsScale![1],
-            destination.pcsOffset![2] / destination.pcsScale![2],
-          ));
-          steps.add(ColorProfileScale3.create(
-            destination.pcsScale![0],
-            destination.pcsScale![1],
-            destination.pcsScale![2],
-          ));
+          steps.add(
+            ColorProfileOffset3.create(
+              destination.pcsOffset![0] / destination.pcsScale![0],
+              destination.pcsOffset![1] / destination.pcsScale![1],
+              destination.pcsOffset![2] / destination.pcsScale![2],
+            ),
+          );
+          steps.add(
+            ColorProfileScale3.create(
+              destination.pcsScale![0],
+              destination.pcsScale![1],
+              destination.pcsScale![2],
+            ),
+          );
         }
         if (destination.useLegacyPCS) {
           steps.add(ColorProfileXyzToLab2.create(destination.profile));
         } else {
           steps.add(ColorProfileXyzToLab.create(destination.profile));
         }
-        break;
       case ColorSpaceSignature.icSigXYZData:
         if (source.useLegacyPCS) {
           steps.add(ColorProfileLab2ToXyz.create(source.profile));
@@ -114,16 +114,20 @@ class ColorProfilePCSTransform extends ColorProfileTransform {
           steps.add(ColorProfileLabToXyz.create(source.profile));
         }
         if (source.doAdjustPCS) {
-          steps.add(ColorProfileScale3.create(
-            source.pcsScale![0],
-            source.pcsScale![1],
-            source.pcsScale![2],
-          ));
-          steps.add(ColorProfileOffset3.create(
-            source.pcsOffset![0],
-            source.pcsOffset![1],
-            source.pcsOffset![2],
-          ));
+          steps.add(
+            ColorProfileScale3.create(
+              source.pcsScale![0],
+              source.pcsScale![1],
+              source.pcsScale![2],
+            ),
+          );
+          steps.add(
+            ColorProfileOffset3.create(
+              source.pcsOffset![0],
+              source.pcsOffset![1],
+              source.pcsOffset![2],
+            ),
+          );
         }
         final xyzConvertStep = ColorProfileXYZConvertStep.create(
           source,
@@ -133,20 +137,23 @@ class ColorProfilePCSTransform extends ColorProfileTransform {
           steps.add(xyzConvertStep);
         }
         if (destination.doAdjustPCS) {
-          steps.add(ColorProfileOffset3.create(
-            destination.pcsOffset![0] / destination.pcsScale![0],
-            destination.pcsOffset![1] / destination.pcsScale![1],
-            destination.pcsOffset![2] / destination.pcsScale![2],
-          ));
-          steps.add(ColorProfileScale3.create(
-            destination.pcsScale![0],
-            destination.pcsScale![1],
-            destination.pcsScale![2],
-          ));
+          steps.add(
+            ColorProfileOffset3.create(
+              destination.pcsOffset![0] / destination.pcsScale![0],
+              destination.pcsOffset![1] / destination.pcsScale![1],
+              destination.pcsOffset![2] / destination.pcsScale![2],
+            ),
+          );
+          steps.add(
+            ColorProfileScale3.create(
+              destination.pcsScale![0],
+              destination.pcsScale![1],
+              destination.pcsScale![2],
+            ),
+          );
         }
         const scale = 32768 / 65535;
         steps.add(ColorProfileScale3.create(scale, scale, scale));
-        break;
       // ignore: no_default_cases
       default:
         break;
@@ -166,16 +173,20 @@ class ColorProfilePCSTransform extends ColorProfileTransform {
         const scale = 65535 / 32768;
         steps.add(ColorProfileScale3.create(scale, scale, scale));
         if (source.doAdjustPCS) {
-          steps.add(ColorProfileScale3.create(
-            source.pcsScale![0],
-            source.pcsScale![1],
-            source.pcsScale![2],
-          ));
-          steps.add(ColorProfileOffset3.create(
-            source.pcsOffset![0],
-            source.pcsOffset![1],
-            source.pcsOffset![2],
-          ));
+          steps.add(
+            ColorProfileScale3.create(
+              source.pcsScale![0],
+              source.pcsScale![1],
+              source.pcsScale![2],
+            ),
+          );
+          steps.add(
+            ColorProfileOffset3.create(
+              source.pcsOffset![0],
+              source.pcsOffset![1],
+              source.pcsOffset![2],
+            ),
+          );
         }
         final xyzConvertStep = ColorProfileXYZConvertStep.create(
           source,
@@ -185,37 +196,44 @@ class ColorProfilePCSTransform extends ColorProfileTransform {
           steps.add(xyzConvertStep);
         }
         if (destination.doAdjustPCS) {
-          steps.add(ColorProfileOffset3.create(
-            destination.pcsOffset![0] / destination.pcsScale![0],
-            destination.pcsOffset![1] / destination.pcsScale![1],
-            destination.pcsOffset![2] / destination.pcsScale![2],
-          ));
-          steps.add(ColorProfileScale3.create(
-            destination.pcsScale![0],
-            destination.pcsScale![1],
-            destination.pcsScale![2],
-          ));
+          steps.add(
+            ColorProfileOffset3.create(
+              destination.pcsOffset![0] / destination.pcsScale![0],
+              destination.pcsOffset![1] / destination.pcsScale![1],
+              destination.pcsOffset![2] / destination.pcsScale![2],
+            ),
+          );
+          steps.add(
+            ColorProfileScale3.create(
+              destination.pcsScale![0],
+              destination.pcsScale![1],
+              destination.pcsScale![2],
+            ),
+          );
         }
         if (destination.useLegacyPCS) {
           steps.add(ColorProfileXyzToLab2.create(destination.profile));
         } else {
           steps.add(ColorProfileXyzToLab.create(destination.profile));
         }
-        break;
       case ColorSpaceSignature.icSigXYZData:
         const scale = 65535 / 32768;
         steps.add(ColorProfileScale3.create(scale, scale, scale));
         if (source.doAdjustPCS) {
-          steps.add(ColorProfileScale3.create(
-            source.pcsScale![0],
-            source.pcsScale![1],
-            source.pcsScale![2],
-          ));
-          steps.add(ColorProfileOffset3.create(
-            source.pcsOffset![0],
-            source.pcsOffset![1],
-            source.pcsOffset![2],
-          ));
+          steps.add(
+            ColorProfileScale3.create(
+              source.pcsScale![0],
+              source.pcsScale![1],
+              source.pcsScale![2],
+            ),
+          );
+          steps.add(
+            ColorProfileOffset3.create(
+              source.pcsOffset![0],
+              source.pcsOffset![1],
+              source.pcsOffset![2],
+            ),
+          );
         }
         final xyzConvertStep = ColorProfileXYZConvertStep.create(
           source,
@@ -225,20 +243,23 @@ class ColorProfilePCSTransform extends ColorProfileTransform {
           steps.add(xyzConvertStep);
         }
         if (destination.doAdjustPCS) {
-          steps.add(ColorProfileOffset3.create(
-            destination.pcsOffset![0] / destination.pcsScale![0],
-            destination.pcsOffset![1] / destination.pcsScale![1],
-            destination.pcsOffset![2] / destination.pcsScale![2],
-          ));
-          steps.add(ColorProfileScale3.create(
-            destination.pcsScale![0],
-            destination.pcsScale![1],
-            destination.pcsScale![2],
-          ));
+          steps.add(
+            ColorProfileOffset3.create(
+              destination.pcsOffset![0] / destination.pcsScale![0],
+              destination.pcsOffset![1] / destination.pcsScale![1],
+              destination.pcsOffset![2] / destination.pcsScale![2],
+            ),
+          );
+          steps.add(
+            ColorProfileScale3.create(
+              destination.pcsScale![0],
+              destination.pcsScale![1],
+              destination.pcsScale![2],
+            ),
+          );
         }
         const scale2 = 32768 / 65535;
         steps.add(ColorProfileScale3.create(scale2, scale2, scale2));
-        break;
       // ignore: no_default_cases
       default:
         break;
@@ -268,10 +289,7 @@ class ColorProfilePCSTransform extends ColorProfileTransform {
 
 @visibleForTesting
 abstract interface class ColorProfilePcsStep {
-  void apply({
-    required Float64List source,
-    required Float64List destination,
-  });
+  void apply({required Float64List source, required Float64List destination});
 }
 
 @visibleForTesting
@@ -279,13 +297,9 @@ abstract interface class ColorProfilePcsStep {
 final class ColorProfileLab2ToXyz implements ColorProfilePcsStep {
   final Float64List xyzWhite;
 
-  const ColorProfileLab2ToXyz({
-    required this.xyzWhite,
-  });
+  const ColorProfileLab2ToXyz({required this.xyzWhite});
 
-  factory ColorProfileLab2ToXyz.create(
-    ColorProfile profile,
-  ) {
+  factory ColorProfileLab2ToXyz.create(ColorProfile profile) {
     final xyzWhite = profile.getNormIlluminantXYZ();
     return ColorProfileLab2ToXyz(
       xyzWhite: Float64List.fromList(xyzWhite.map((e) => e.value).toList()),
@@ -293,10 +307,7 @@ final class ColorProfileLab2ToXyz implements ColorProfilePcsStep {
   }
 
   @override
-  void apply({
-    required Float64List source,
-    required Float64List destination,
-  }) {
+  void apply({required Float64List source, required Float64List destination}) {
     final lab = threeDoubles(
       source[0] * (65535.0 / 65280.0) * 100.0,
       source[1] * 65535.0 / 65280.0 * 255.0 - 128.0,
@@ -312,13 +323,9 @@ final class ColorProfileLab2ToXyz implements ColorProfilePcsStep {
 final class ColorProfileXyzToLab2 implements ColorProfilePcsStep {
   final Float64List xyzWhite;
 
-  const ColorProfileXyzToLab2({
-    required this.xyzWhite,
-  });
+  const ColorProfileXyzToLab2({required this.xyzWhite});
 
-  factory ColorProfileXyzToLab2.create(
-    ColorProfile profile,
-  ) {
+  factory ColorProfileXyzToLab2.create(ColorProfile profile) {
     final xyzWhite = profile.getNormIlluminantXYZ();
     return ColorProfileXyzToLab2(
       xyzWhite: Float64List.fromList(xyzWhite.map((e) => e.value).toList()),
@@ -326,10 +333,7 @@ final class ColorProfileXyzToLab2 implements ColorProfilePcsStep {
   }
 
   @override
-  void apply({
-    required Float64List source,
-    required Float64List destination,
-  }) {
+  void apply({required Float64List source, required Float64List destination}) {
     final lab = Float64List(3);
 
     ColorProfilePCSUtils.icXYZtoLab(lab, xyz: source, whiteXYZ: xyzWhite);
@@ -345,13 +349,9 @@ final class ColorProfileXyzToLab2 implements ColorProfilePcsStep {
 final class ColorProfileLabToXyz implements ColorProfilePcsStep {
   final Float64List xyzWhite;
 
-  const ColorProfileLabToXyz({
-    required this.xyzWhite,
-  });
+  const ColorProfileLabToXyz({required this.xyzWhite});
 
-  factory ColorProfileLabToXyz.create(
-    ColorProfile profile,
-  ) {
+  factory ColorProfileLabToXyz.create(ColorProfile profile) {
     final xyzWhite = profile.getNormIlluminantXYZ();
     return ColorProfileLabToXyz(
       xyzWhite: Float64List.fromList(xyzWhite.map((e) => e.value).toList()),
@@ -359,10 +359,7 @@ final class ColorProfileLabToXyz implements ColorProfilePcsStep {
   }
 
   @override
-  void apply({
-    required Float64List source,
-    required Float64List destination,
-  }) {
+  void apply({required Float64List source, required Float64List destination}) {
     final lab = threeDoubles(
       source[0] * 100.0,
       source[1] * 255.0 - 128.0,
@@ -378,13 +375,9 @@ final class ColorProfileLabToXyz implements ColorProfilePcsStep {
 final class ColorProfileXyzToLab implements ColorProfilePcsStep {
   final Float64List xyzWhite;
 
-  const ColorProfileXyzToLab({
-    required this.xyzWhite,
-  });
+  const ColorProfileXyzToLab({required this.xyzWhite});
 
-  factory ColorProfileXyzToLab.create(
-    ColorProfile profile,
-  ) {
+  factory ColorProfileXyzToLab.create(ColorProfile profile) {
     final xyzWhite = profile.getNormIlluminantXYZ();
     return ColorProfileXyzToLab(
       xyzWhite: Float64List.fromList(xyzWhite.map((e) => e.value).toList()),
@@ -392,10 +385,7 @@ final class ColorProfileXyzToLab implements ColorProfilePcsStep {
   }
 
   @override
-  void apply({
-    required Float64List source,
-    required Float64List destination,
-  }) {
+  void apply({required Float64List source, required Float64List destination}) {
     final lab = Float64List(3);
 
     ColorProfilePCSUtils.icXYZtoLab(lab, xyz: source, whiteXYZ: xyzWhite);
@@ -411,25 +401,14 @@ final class ColorProfileXyzToLab implements ColorProfilePcsStep {
 final class ColorProfileScale3 implements ColorProfilePcsStep {
   final Float64List scale;
 
-  const ColorProfileScale3({
-    required this.scale,
-  });
+  const ColorProfileScale3({required this.scale});
 
-  factory ColorProfileScale3.create(
-    double v1,
-    double v2,
-    double v3,
-  ) {
-    return ColorProfileScale3(
-      scale: threeDoubles(v1, v2, v3),
-    );
+  factory ColorProfileScale3.create(double v1, double v2, double v3) {
+    return ColorProfileScale3(scale: threeDoubles(v1, v2, v3));
   }
 
   @override
-  void apply({
-    required Float64List source,
-    required Float64List destination,
-  }) {
+  void apply({required Float64List source, required Float64List destination}) {
     destination[0] = source[0] * scale[0];
     destination[1] = source[1] * scale[1];
     destination[2] = source[2] * scale[2];
@@ -441,9 +420,7 @@ final class ColorProfileScale3 implements ColorProfilePcsStep {
 final class ColorProfileOffset3 implements ColorProfilePcsStep {
   final Float64List offset;
 
-  const ColorProfileOffset3({
-    required this.offset,
-  });
+  const ColorProfileOffset3({required this.offset});
 
   factory ColorProfileOffset3.create(
     double v1,
@@ -460,16 +437,11 @@ final class ColorProfileOffset3 implements ColorProfilePcsStep {
         ),
       );
     }
-    return ColorProfileOffset3(
-      offset: threeDoubles(v1, v2, v3),
-    );
+    return ColorProfileOffset3(offset: threeDoubles(v1, v2, v3));
   }
 
   @override
-  void apply({
-    required Float64List source,
-    required Float64List destination,
-  }) {
+  void apply({required Float64List source, required Float64List destination}) {
     destination[0] = source[0] + offset[0];
     destination[1] = source[1] + offset[1];
     destination[2] = source[2] + offset[2];
@@ -493,18 +465,12 @@ final class ColorProfileXYZConvertStep implements ColorProfilePcsStep {
   }
 
   @override
-  void apply({
-    required Float64List source,
-    required Float64List destination,
-  }) {
+  void apply({required Float64List source, required Float64List destination}) {
     destination.copyFrom(source);
   }
 }
 
-bool _isEquivalentPcc(
-  ColorProfile source,
-  ColorProfile destination,
-) {
+bool _isEquivalentPcc(ColorProfile source, ColorProfile destination) {
   final illuminant = source.illuminant;
   final observer = source.pccObserver;
 

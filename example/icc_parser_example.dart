@@ -11,8 +11,11 @@ void main(List<String> args) {
   }
   final transformations = args.mapIndexed((index, e) {
     final bytes = ByteData.view(File(e).readAsBytesSync().buffer);
-    final stream =
-        DataStream(data: bytes, offset: 0, length: bytes.lengthInBytes);
+    final stream = DataStream(
+      data: bytes,
+      offset: 0,
+      length: bytes.lengthInBytes,
+    );
     final profile = ColorProfile.fromBytes(stream);
     print('Loading from $e');
     return ColorProfileTransform.create(
@@ -26,8 +29,11 @@ void main(List<String> args) {
   }).toList();
   final reverseTransformations = args.reversed.mapIndexed((index, e) {
     final bytes = ByteData.view(File(e).readAsBytesSync().buffer);
-    final stream =
-        DataStream(data: bytes, offset: 0, length: bytes.lengthInBytes);
+    final stream = DataStream(
+      data: bytes,
+      offset: 0,
+      length: bytes.lengthInBytes,
+    );
     final profile = ColorProfile.fromBytes(stream);
     return ColorProfileTransform.create(
       profile: profile,
@@ -43,8 +49,9 @@ void main(List<String> args) {
   final reverseCMM = ColorProfileCmm();
 
   final finalTransformations = cmm.buildTransformations(transformations);
-  final finalReverseTransformations =
-      reverseCMM.buildTransformations(reverseTransformations);
+  final finalReverseTransformations = reverseCMM.buildTransformations(
+    reverseTransformations,
+  );
   print("Got transformations: $finalTransformations");
   print("Got reverse transformations: $finalReverseTransformations");
 
@@ -60,8 +67,12 @@ void main(List<String> args) {
   printColor(col2);
   printColor(col3);
 
-  printColor(cmm.apply(finalTransformations.sublist(1),
-      Float64List.fromList([0.72, 0.4784, 0.30196])));
+  printColor(
+    cmm.apply(
+      finalTransformations.sublist(1),
+      Float64List.fromList([0.72, 0.4784, 0.30196]),
+    ),
+  );
 
   print('Control ->');
   printFloatColor(input1CMYK);

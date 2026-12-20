@@ -8,11 +8,12 @@ void main() {
   group('ColorProfileXYZTag', () {
     test('Test invalid signature throws', () {
       expect(
-          () => ColorProfileXYZTag.fromBytes(
-                dataStreamOf([0, 0, 0, 0, 0, 0, 0, 0]),
-                size: 8,
-              ),
-          throwsA(isA<InvalidSignatureException>()));
+        () => ColorProfileXYZTag.fromBytes(
+          dataStreamOf([0, 0, 0, 0, 0, 0, 0, 0]),
+          size: 8,
+        ),
+        throwsA(isA<InvalidSignatureException>()),
+      );
     });
   });
 }

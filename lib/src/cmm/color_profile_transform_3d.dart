@@ -83,8 +83,9 @@ final class ColorProfileTransform3DLut extends ColorProfileTransform {
       if (tag.clut != null) {
         final res = switch (interpolation) {
           ColorProfileInterpolation.linear => tag.clut!.interpolate3d(pixel),
-          ColorProfileInterpolation.tetrahedral =>
-            tag.clut!.interpolate3dTetra(pixel),
+          ColorProfileInterpolation.tetrahedral => tag.clut!.interpolate3dTetra(
+            pixel,
+          ),
         };
         // Copy res into pixel
         pixel.copyFrom(res);
@@ -105,8 +106,9 @@ final class ColorProfileTransform3DLut extends ColorProfileTransform {
       if (tag.clut != null) {
         final res = switch (interpolation) {
           ColorProfileInterpolation.linear => tag.clut!.interpolate3d(pixel),
-          ColorProfileInterpolation.tetrahedral =>
-            tag.clut!.interpolate3dTetra(pixel),
+          ColorProfileInterpolation.tetrahedral => tag.clut!.interpolate3dTetra(
+            pixel,
+          ),
         };
         // Copy res into pixel
         pixel.copyFrom(res);
@@ -139,7 +141,8 @@ final class ColorProfileTransform3DLut extends ColorProfileTransform {
     List<ColorProfileCurve>? bCurves,
     List<ColorProfileCurve>? mCurves,
     ColorProfileMatrix? matrix,
-  }) _begin(ColorProfileMBB tag) {
+  })
+  _begin(ColorProfileMBB tag) {
     assert(tag.inputChannelCount == 3);
 
     List<ColorProfileCurve>? usedACurves;

@@ -85,8 +85,8 @@ final class ColorProfileTransformMatrixTRC extends ColorProfileTransform {
       pcsOffset: pcsOffset,
       curves:
           (curves[0].isIdentity && curves[1].isIdentity && curves[2].isIdentity)
-              ? null
-              : curves,
+          ? null
+          : curves,
       matrix: matrix,
     );
   }
@@ -100,19 +100,25 @@ final class ColorProfileTransformMatrixTRC extends ColorProfileTransform {
       // The curves are the profile's own TRCs, which map device values to
       // linear ones: apply them forward.
       final applyCurve = curves;
-      final linR =
-          applyCurve == null ? pixel[0] : rgbClip(pixel[0], applyCurve[0]);
-      final linG =
-          applyCurve == null ? pixel[1] : rgbClip(pixel[1], applyCurve[1]);
-      final linB =
-          applyCurve == null ? pixel[2] : rgbClip(pixel[2], applyCurve[2]);
+      final linR = applyCurve == null
+          ? pixel[0]
+          : rgbClip(pixel[0], applyCurve[0]);
+      final linG = applyCurve == null
+          ? pixel[1]
+          : rgbClip(pixel[1], applyCurve[1]);
+      final linB = applyCurve == null
+          ? pixel[2]
+          : rgbClip(pixel[2], applyCurve[2]);
 
-      pixel[0] =
-          xyzScale(matrix.m00 * linR + matrix.m01 * linG + matrix.m02 * linB);
-      pixel[1] =
-          xyzScale(matrix.m10 * linR + matrix.m11 * linG + matrix.m12 * linB);
-      pixel[2] =
-          xyzScale(matrix.m20 * linR + matrix.m21 * linG + matrix.m22 * linB);
+      pixel[0] = xyzScale(
+        matrix.m00 * linR + matrix.m01 * linG + matrix.m02 * linB,
+      );
+      pixel[1] = xyzScale(
+        matrix.m10 * linR + matrix.m11 * linG + matrix.m12 * linB,
+      );
+      pixel[2] = xyzScale(
+        matrix.m20 * linR + matrix.m21 * linG + matrix.m22 * linB,
+      );
     } else {
       final x = xyzDescale(pixel[0]);
       final y = xyzDescale(pixel[1]);
@@ -121,11 +127,17 @@ final class ColorProfileTransformMatrixTRC extends ColorProfileTransform {
       final applyCurve = curves;
       if (applyCurve != null) {
         pixel[0] = rgbClip(
-            matrix.m00 * x + matrix.m01 * y + matrix.m02 * z, applyCurve[0]);
+          matrix.m00 * x + matrix.m01 * y + matrix.m02 * z,
+          applyCurve[0],
+        );
         pixel[1] = rgbClip(
-            matrix.m10 * x + matrix.m11 * y + matrix.m12 * z, applyCurve[1]);
+          matrix.m10 * x + matrix.m11 * y + matrix.m12 * z,
+          applyCurve[1],
+        );
         pixel[2] = rgbClip(
-            matrix.m20 * x + matrix.m21 * y + matrix.m22 * z, applyCurve[2]);
+          matrix.m20 * x + matrix.m21 * y + matrix.m22 * z,
+          applyCurve[2],
+        );
       } else {
         pixel[0] = matrix.m00 * x + matrix.m01 * y + matrix.m02 * z;
         pixel[1] = matrix.m10 * x + matrix.m11 * y + matrix.m12 * z;

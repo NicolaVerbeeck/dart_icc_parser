@@ -35,19 +35,25 @@ void main() {
       final source = MockColorProfileTransform();
       final destination = MockColorProfileTransform();
       when(() => source.isInput).thenReturn(false);
-      expect(() => ColorProfilePCSTransform.connect(source, destination),
-          throwsA(isA<BadSpaceLinkException>()));
+      expect(
+        () => ColorProfilePCSTransform.connect(source, destination),
+        throwsA(isA<BadSpaceLinkException>()),
+      );
     });
-    test('it throws bad space link when destination is input and not abstract',
-        () {
-      final source = MockColorProfileTransform();
-      final destination = MockColorProfileTransform();
-      when(() => source.isInput).thenReturn(true);
-      when(() => destination.isInput).thenReturn(true);
-      when(() => destination.isAbstract).thenReturn(false);
-      expect(() => ColorProfilePCSTransform.connect(source, destination),
-          throwsA(isA<BadSpaceLinkException>()));
-    });
+    test(
+      'it throws bad space link when destination is input and not abstract',
+      () {
+        final source = MockColorProfileTransform();
+        final destination = MockColorProfileTransform();
+        when(() => source.isInput).thenReturn(true);
+        when(() => destination.isInput).thenReturn(true);
+        when(() => destination.isAbstract).thenReturn(false);
+        expect(
+          () => ColorProfilePCSTransform.connect(source, destination),
+          throwsA(isA<BadSpaceLinkException>()),
+        );
+      },
+    );
     test('if no steps are given, it copies the source to destination', () {
       final profile = MockColorProfile();
       final mockHeader = MockColorProfileHeader();

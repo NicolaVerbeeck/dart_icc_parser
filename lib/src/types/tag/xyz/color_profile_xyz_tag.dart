@@ -14,10 +14,7 @@ class ColorProfileXYZTag implements ColorProfileTag {
 
   const ColorProfileXYZTag(this.xyz);
 
-  factory ColorProfileXYZTag.fromBytes(
-    DataStream bytes, {
-    required int size,
-  }) {
+  factory ColorProfileXYZTag.fromBytes(DataStream bytes, {required int size}) {
     final xyz = <XYZNumber>[];
 
     final signature = bytes.readUnsigned32Number().value;

@@ -104,8 +104,10 @@ final class ColorProfileTransform4DLut extends ColorProfileTransform {
       }
     }
 
-    return checkDestinationAbsolute(pixel, step)
-        .sublist(0, tag.outputChannelCount);
+    return checkDestinationAbsolute(
+      pixel,
+      step,
+    ).sublist(0, tag.outputChannelCount);
   }
 
   @override
@@ -116,7 +118,8 @@ final class ColorProfileTransform4DLut extends ColorProfileTransform {
     List<ColorProfileCurve>? bCurves,
     List<ColorProfileCurve>? mCurves,
     ColorProfileMatrix? matrix,
-  }) _begin(ColorProfileMBB tag) {
+  })
+  _begin(ColorProfileMBB tag) {
     assert(tag.inputChannelCount == 4);
 
     List<ColorProfileCurve>? usedACurves;
