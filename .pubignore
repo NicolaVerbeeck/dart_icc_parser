@@ -4,4 +4,4 @@ test/
 example/*.icc
 coverage/
 *.exe
-*.lcov
+*.lcovtool/
