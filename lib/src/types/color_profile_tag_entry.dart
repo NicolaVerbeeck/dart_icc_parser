@@ -1,11 +1,13 @@
 import 'dart:typed_data';
 
+import 'package:icc_parser/src/error.dart';
 import 'package:icc_parser/src/types/color_profile_primitives.dart';
 import 'package:icc_parser/src/types/color_profile_tag_table.dart';
 import 'package:icc_parser/src/types/tag/color_profile_tag.dart';
 import 'package:icc_parser/src/types/tag/color_profile_tag_type.dart';
 import 'package:icc_parser/src/types/tag/color_profile_tags.dart';
 import 'package:icc_parser/src/utils/data_stream.dart';
+import 'package:icc_parser/src/utils/signature.dart';
 import 'package:meta/meta.dart';
 
 /// ICC tag entry in the [ColorProfileTagTable]
@@ -49,7 +51,20 @@ final class ColorProfileTagEntry {
   }
 
   /// Read and create a [ColorProfileTag] from the given [data].
+  ///
+  /// Throws an [IccFormatException] when the tag does not lie inside the
+  /// profile, past its header, or is too small to hold a type signature.
   ColorProfileTag read(DataStream data) {
+    if (offset.value < 128 ||
+        elementSize.value < 8 ||
+        offset.value + elementSize.value > data.length) {
+      throw IccFormatException(
+        'Tag ${signatureToString(signature.value)} of ${elementSize.value} '
+        'bytes at ${offset.value} does not fit in the ${data.length} bytes '
+        'of the profile',
+        offset: offset.value,
+      );
+    }
     data.seek(offset.value);
     return ColorProfileTag.fromBytes(data, size: elementSize.value);
   }

@@ -1,3 +1,5 @@
+import 'package:icc_parser/src/utils/signature.dart';
+import 'package:icc_parser/src/error.dart';
 import 'package:icc_parser/src/types/tag/color_profile_tag.dart';
 import 'package:icc_parser/src/types/tag/color_profile_tag_type.dart';
 import 'package:icc_parser/src/types/tag/curve/color_profile_tag_curve.dart';
@@ -20,7 +22,11 @@ abstract class ColorProfileCurve implements ColorProfileTag {
     } else if (signature == ColorProfileTagType.icSigParametricCurveType.code) {
       return ColorProfileTagParametricCurve.fromBytes(data, size: size);
     }
-    throw Exception('Unsupported curve type: $signature');
+    throw IccFormatException(
+      'Expected a curveType or parametricCurveType, found '
+      '${signatureToString(signature)}',
+      offset: pos,
+    );
   }
 
   double apply(double value);

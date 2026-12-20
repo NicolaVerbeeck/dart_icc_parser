@@ -10,7 +10,6 @@ import 'package:icc_parser/src/types/tag/color_profile_tags.dart';
 import 'package:icc_parser/src/types/tag/curve/color_profile_curve.dart';
 import 'package:icc_parser/src/types/tag/curve/color_profile_tag_curve.dart';
 import 'package:icc_parser/src/types/tag/xyz/color_profile_xyz_tag.dart';
-import 'package:icc_parser/src/utils/list_utils.dart';
 import 'package:icc_parser/src/utils/num_utils.dart';
 import 'package:meta/meta.dart';
 
@@ -98,7 +97,8 @@ final class ColorProfileTransformMatrixTRC extends ColorProfileTransform {
   @override
   Float64List apply(Float64List source, ColorProfileTransformationStep step) {
     final sourcePixel = checkSourceAbsolute(source, step);
-    final pixel = sourcePixel.copy();
+    // Either direction maps 3 values to 3 values.
+    final pixel = Float64List(3)..setRange(0, 3, sourcePixel);
 
     if (isInput) {
       // The curves are the profile's own TRCs, which map device values to
@@ -158,6 +158,9 @@ final class ColorProfileTransformMatrixTRC extends ColorProfileTransform {
   ) {
     final resolved = profile.findTag(tag);
     if (resolved != null && resolved is ColorProfileXYZTag) {
+      if (resolved.xyz.isEmpty) {
+        throw IccFormatException('The $tag tag holds no XYZ value');
+      }
       return resolved;
     }
     return null;

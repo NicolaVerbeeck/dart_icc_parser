@@ -1,4 +1,5 @@
 import 'package:icc_parser/src/types/tag/color_profile_tag_type.dart';
+import 'package:icc_parser/src/types/tag/color_profile_unknown_tag.dart';
 import 'package:icc_parser/src/types/tag/curve/color_profile_curve.dart';
 import 'package:icc_parser/src/types/tag/lut/color_profile_tag_lut16.dart';
 import 'package:icc_parser/src/types/tag/lut/color_profile_tag_lut8.dart';
@@ -31,7 +32,8 @@ abstract interface class ColorProfileTag {
         return ColorProfileXYZTag.fromBytes(stream, size: size);
       //ignore: no_default_cases
       default:
-        throw Exception('Unsupported tag type: $signature');
+        // Keep the bytes of types this library does not parse.
+        return ColorProfileUnknownTag(signature.value, stream.readBytes(size));
     }
   }
 }

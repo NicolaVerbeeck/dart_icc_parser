@@ -90,7 +90,10 @@ enum ColorProfileTagType {
   icSigXYZType(0x58595A20),
 
   /// 'XYZ '
-  icSigXYZArrayType(0x58595A20);
+  icSigXYZArrayType(0x58595A20),
+
+  /// A tag type this library does not know.
+  unknown(-1);
 
   final int code;
 

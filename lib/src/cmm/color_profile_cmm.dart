@@ -15,6 +15,18 @@ class ColorProfileCmm {
     List<ColorProfileTransformationStep> steps,
     Float64List source,
   ) {
+    if (steps.isEmpty) {
+      throw ArgumentError.value(steps, 'steps', 'Needs at least one step');
+    }
+    final needed = steps.first.transform.getSourceColorSpace().numSamples;
+    if (source.length < needed) {
+      throw ArgumentError.value(
+        source,
+        'source',
+        'Needs $needed values for ${steps.first.transform.getSourceColorSpace()}'
+            ', got ${source.length}',
+      );
+    }
     var pixel = source.copy();
     for (final step in steps) {
       pixel = step.transform.apply(pixel, step);
@@ -29,7 +41,13 @@ class ColorProfileCmm {
   List<ColorProfileTransformationStep> buildTransformations(
     List<ColorProfileTransform> transformations,
   ) {
-    assert(transformations.isNotEmpty);
+    if (transformations.isEmpty) {
+      throw ArgumentError.value(
+        transformations,
+        'transformations',
+        'Needs at least one transform',
+      );
+    }
 
     if (transformations.length == 1) {
       return [

@@ -70,6 +70,13 @@ final class ColorProfileTagLut8 extends ColorProfileMBB {
       (_) => data.readSigned15Fixed16Number().value,
     );
 
+    checkLutChannels(
+      data,
+      inputChannelCount.value,
+      outputChannelCount.value,
+      clutPoints.value,
+    );
+
     const inputTableEntriesCount = 256;
     const outputTableEntriesCount = 256;
 

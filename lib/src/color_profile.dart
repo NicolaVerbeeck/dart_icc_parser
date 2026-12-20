@@ -2,12 +2,14 @@ import 'dart:typed_data';
 
 import 'package:collection/collection.dart';
 import 'package:icc_parser/src/cmm/enums.dart';
+import 'package:icc_parser/src/error.dart';
 import 'package:icc_parser/src/types/color_profile_header.dart';
 import 'package:icc_parser/src/types/color_profile_primitives.dart';
 import 'package:icc_parser/src/types/color_profile_tag_table.dart';
 import 'package:icc_parser/src/types/tag/color_profile_tag.dart';
 import 'package:icc_parser/src/types/tag/color_profile_tags.dart';
 import 'package:icc_parser/src/utils/data_stream.dart';
+import 'package:icc_parser/src/utils/signature.dart';
 import 'package:meta/meta.dart';
 
 /// A color profile.
@@ -31,13 +33,31 @@ class ColorProfile {
   /// Creates a new color profile by parsing it from the given [stream].
   ///
   /// Note: [stream] is retained by the created color profile.
+  ///
+  /// Throws an [IccFormatException] when the data is not an ICC profile or
+  /// its tag table does not fit in it.
   factory ColorProfile.fromBytes(DataStream stream) {
+    if (stream.length < 132) {
+      throw IccFormatException(
+        'An ICC profile has at least 132 bytes, not ${stream.length}',
+      );
+    }
     final header = ColorProfileHeader.fromBytes(stream);
+    if (header.signature.value != _profileSignature) {
+      throw IccFormatException(
+        "Not an ICC profile: the file signature is "
+        "${signatureToString(header.signature.value)}, not 'acsp'",
+        offset: 36,
+      );
+    }
     stream.seek(128); // Total header size is 128 bytes
     final tagTable = ColorProfileTagTable.fromBytes(stream);
 
     return ColorProfile(stream, header, tagTable);
   }
+
+  /// 'acsp', the signature at byte 36 of every ICC profile.
+  static const _profileSignature = 0x61637370;
 
   /// Gets the XYZ values of the profile's illuminant.
   List<Signed15Fixed16Number> getNormIlluminantXYZ() {
@@ -51,10 +71,9 @@ class ColorProfile {
 
   /// Gets and parses the tag with the given [tag] code.
   ///
-  /// If the tag is not found in the file, `null` is returned.
-  ///
-  /// Note that not all tags are supported yet and will throw an exception of
-  /// it cannot be parsed
+  /// Returns `null` if the profile has no such tag. A tag of a type this
+  /// library does not parse comes back as a `ColorProfileUnknownTag` holding
+  /// its bytes. Throws an [IccFormatException] if the tag is malformed.
   ColorProfileTag? findTag(ICCColorProfileTag tag) {
     final entry = tagTable.tags.firstWhereOrNull(
       (element) => element.signature.value == tag.code,

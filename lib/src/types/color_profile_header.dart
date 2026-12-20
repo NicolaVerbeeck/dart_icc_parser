@@ -218,6 +218,7 @@ ColorSpaceSignature resolveColorSpaceSignature(Unsigned32Number colorSpace) {
   final rawValue = colorSpace.value;
   return ColorSpaceSignature.values.firstWhere(
     (element) => element.code == rawValue,
+    orElse: () => ColorSpaceSignature.unknown,
   );
 }
 
@@ -333,7 +334,10 @@ enum ColorSpaceSignature {
   icSigNChannelData(0x6e630000, -1),
 
   /// "mc0000"
-  icSigSrcMCSChannelData(0x6d630000, -1);
+  icSigSrcMCSChannelData(0x6d630000, -1),
+
+  /// A signature this library does not know.
+  unknown(-1, 0);
 
   /// The raw spec identifier
   final int code;

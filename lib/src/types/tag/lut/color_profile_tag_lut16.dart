@@ -73,6 +73,23 @@ final class ColorProfileTagLut16 extends ColorProfileMBB {
 
     final inputTableEntriesCount = data.readUnsigned16Number();
     final outputTableEntriesCount = data.readUnsigned16Number();
+    checkLutChannels(
+      data,
+      inputChannelCount.value,
+      outputChannelCount.value,
+      clutPoints.value,
+    );
+    for (final entries in [
+      inputTableEntriesCount.value,
+      outputTableEntriesCount.value,
+    ]) {
+      if (entries < 2 || entries > 4096) {
+        throw IccFormatException(
+          'lut16 tables have 2 to 4096 entries, not $entries',
+          offset: data.position,
+        );
+      }
+    }
 
     final bCurves = List<ColorProfileCurve>.generate(
       inputChannelCount.value,

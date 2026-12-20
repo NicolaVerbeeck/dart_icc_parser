@@ -47,6 +47,7 @@ final class ColorProfileTagCurve extends ColorProfileCurve {
     int numEntries, {
     required int entrySize,
   }) {
+    data.ensureAvailable(numEntries * entrySize);
     final curveData = generateFloat64List(
       numEntries,
       (_) => entrySize == 1

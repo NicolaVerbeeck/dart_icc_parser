@@ -7,9 +7,9 @@ import 'package:icc_parser/src/cmm/color_profile_transform_4d.dart';
 import 'package:icc_parser/src/cmm/color_profile_transform_matrix_trc.dart';
 import 'package:icc_parser/src/cmm/enums.dart';
 import 'package:icc_parser/src/color_profile.dart';
+import 'package:icc_parser/src/error.dart';
 import 'package:icc_parser/src/types/color_profile_header.dart';
 import 'package:icc_parser/src/types/tag/color_profile_tag.dart';
-import 'package:icc_parser/src/types/tag/color_profile_tag_type.dart';
 import 'package:icc_parser/src/types/tag/color_profile_tags.dart';
 import 'package:icc_parser/src/types/tag/lut/color_profile_mbb.dart';
 import 'package:icc_parser/src/types/tag/lut/color_profile_tag_lut16.dart';
@@ -101,9 +101,9 @@ abstract class ColorProfileTransform {
     return source;
   }
 
+  /// Adjusts the first 3 values of [source], a PCS colour, and returns them.
   @protected
   Float64List adjustPCS(Float64List source) {
-    assert(source.length == 3);
     assert(pcsScale != null);
     assert(pcsOffset != null);
 
@@ -168,10 +168,24 @@ abstract class ColorProfileTransform {
     };
   }
 
+  /// A D2Bx or B2Dx tag this library can use, or null to fall back to the
+  /// A2Bx and B2Ax tags, as iccDEV does for elements it does not support.
+  static ColorProfileTag? _optionalLut(ColorProfileTag? tag) =>
+      tag is ColorProfileMBB ? tag : null;
+
+  static void _requireLut(ColorProfileTag tag) {
+    if (tag is! ColorProfileMBB) {
+      throw UnsupportedProfileException(
+        'Tags of type ${tag.type} cannot be used for transforms yet',
+      );
+    }
+  }
+
   static ColorProfileTransform _createTransformFromTypeAndTag({
     required ColorProfileTransformType type,
     required ColorProfileTag tag,
     required ColorSpaceSignature tagInputSpace,
+    required ColorSpaceSignature tagOutputSpace,
     required ColorProfile profile,
     required bool doAdjustPCS,
     required bool isInput,
@@ -182,6 +196,21 @@ abstract class ColorProfileTransform {
     required ColorProfileInterpolation interpolation,
   }) {
     final lut = _forInputSpace(tag as ColorProfileMBB, tagInputSpace);
+    // The LUT must connect the colour spaces it is used between, as iccDEV
+    // checks in CIccXform3DLut::Begin and CIccXform4DLut::Begin.
+    final inputs = switch (type) {
+      ColorProfileTransformType.transform3D => 3,
+      ColorProfileTransformType.transform4D => 4,
+    };
+    final outputs = tagOutputSpace.numSamples;
+    if (lut.inputChannelCount != inputs ||
+        (outputs > 0 && lut.outputChannelCount != outputs)) {
+      throw IccFormatException(
+        'The ${lut.type} tag has ${lut.inputChannelCount} inputs and '
+        '${lut.outputChannelCount} outputs, but connects $tagInputSpace '
+        '($inputs values) to $tagOutputSpace ($outputs values)',
+      );
+    }
     switch (type) {
       case ColorProfileTransformType.transform3D:
         return ColorProfileTransform3DLut.fromTag(
@@ -217,8 +246,10 @@ abstract class ColorProfileTransform {
 
     if (isInput) {
       if (useD2BTags) {
-        tag = profile.findTag(
-          ICCColorProfileTag.icSigDToB0Tag.offsetWithIntent(intent),
+        tag = _optionalLut(
+          profile.findTag(
+            ICCColorProfileTag.icSigDToB0Tag.offsetWithIntent(intent),
+          ),
         );
       }
       if (useColorimetricTags && tag == null) {
@@ -227,9 +258,6 @@ abstract class ColorProfileTransform {
         );
         tag ??= profile.findTag(ICCColorProfileTag.icSigAToB0Tag);
         tag ??= profile.findTag(ICCColorProfileTag.icSigAToB1Tag);
-      }
-      if (tag?.type == ColorProfileTagType.icSigMultiProcessElementType) {
-        throw Exception('Multi processing elements are not supported');
       }
       if (tag == null && profile.header.version.value < 0x05000000) {
         if (profile.header.resolvedColorSpace ==
@@ -253,8 +281,11 @@ abstract class ColorProfileTransform {
         }
       }
       if (tag == null) {
-        throw Exception('Could not find tag for rendering intent');
+        throw MissingTagException(
+          ICCColorProfileTag.icSigAToB0Tag.offsetWithIntent(intent),
+        );
       }
+      _requireLut(tag);
       final params = _begin(
         intent: intent,
         profile: profile,
@@ -276,14 +307,16 @@ abstract class ColorProfileTransform {
         ColorSpaceSignature.icSig4colorData ||
         ColorSpaceSignature.icSigCmykData =>
           ColorProfileTransformType.transform4D,
-        _ => throw Exception(
-          'Unsupported color space ${profile.header.resolvedColorSpace}',
+        _ => throw UnsupportedProfileException(
+          'LUT transforms from ${profile.header.resolvedColorSpace} are not '
+          'supported',
         ),
       };
       return _createTransformFromTypeAndTag(
         type: transformType,
         tag: tag,
         tagInputSpace: profile.header.resolvedColorSpace,
+        tagOutputSpace: resolveColorSpaceSignature(profile.header.pcs),
         profile: profile,
         doAdjustPCS: params.adjustPCS,
         isInput: isInput,
@@ -297,8 +330,10 @@ abstract class ColorProfileTransform {
     }
     // Not input
     if (useD2BTags) {
-      tag = profile.findTag(
-        ICCColorProfileTag.icSigBToD0Tag.offsetWithIntent(intent),
+      tag = _optionalLut(
+        profile.findTag(
+          ICCColorProfileTag.icSigBToD0Tag.offsetWithIntent(intent),
+        ),
       );
     }
     if (useColorimetricTags) {
@@ -306,9 +341,6 @@ abstract class ColorProfileTransform {
         ICCColorProfileTag.icSigBToA0Tag.offsetWithIntent(intent),
       );
       tag ??= profile.findTag(ICCColorProfileTag.icSigBToA0Tag);
-    }
-    if (tag?.type == ColorProfileTagType.icSigMultiProcessElementType) {
-      throw Exception('Multi processing elements are not supported');
     }
     if (tag == null && profile.header.version.value < 0x05000000) {
       if (profile.header.resolvedColorSpace ==
@@ -332,8 +364,11 @@ abstract class ColorProfileTransform {
       }
     }
     if (tag == null) {
-      throw Exception('Could not find tag for rendering intent');
+      throw MissingTagException(
+        ICCColorProfileTag.icSigBToA0Tag.offsetWithIntent(intent),
+      );
     }
+    _requireLut(tag);
     switch (resolveColorSpaceSignature(profile.header.pcs)) {
       case ColorSpaceSignature.icSigXYZData:
       case ColorSpaceSignature.icSigLabData:
@@ -347,6 +382,7 @@ abstract class ColorProfileTransform {
           type: ColorProfileTransformType.transform3D,
           tag: tag,
           tagInputSpace: resolveColorSpaceSignature(profile.header.pcs),
+          tagOutputSpace: profile.header.resolvedColorSpace,
           profile: profile,
           doAdjustPCS: params.adjustPCS,
           isInput: isInput,
@@ -359,7 +395,10 @@ abstract class ColorProfileTransform {
         );
       // ignore: no_default_cases
       default:
-        throw Exception('Unsupported color space ${profile.header.pcs}');
+        throw UnsupportedProfileException(
+          'LUT transforms to ${resolveColorSpaceSignature(profile.header.pcs)} '
+          'are not supported',
+        );
     }
   }
 

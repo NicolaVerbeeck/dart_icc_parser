@@ -1,5 +1,10 @@
 ## 0.3.0 (unreleased)
 
+- **Breaking**: malformed profiles now fail with the new `IccFormatException` (a `FormatException`) instead of `RangeError`, `StateError`, assertion errors or a plain `Exception`, and a profile valid but not supported fails with `UnsupportedProfileException`; a missing tag is a `MissingTagException`. `DataStream` checks every read against its length, and its constructor checks that offset and length fit in the data
+- **Breaking**: `ColorProfile.findTag` returns a `ColorProfileUnknownTag` with the tag's bytes for tag types this library does not parse, instead of throwing. `ColorSpaceSignature` and `ColorProfileTagType` have an `unknown` value
+- Counts, sizes and offsets read from a profile are checked before anything is allocated for them (a 132 byte file could allocate gigabytes), as are LUT channel counts, CLUT grid sizes and precision, and lut16 table sizes. Data that is not an ICC profile (no `acsp` signature) is refused
+- With `useD2BTags`, a D2Bx/B2Dx tag this library cannot use (such as an iccMAX `mpet` tag) falls back to the A2Bx/B2Ax tags, as in iccDEV, instead of throwing
+- A LUT whose channel counts do not match the colour spaces it connects is refused instead of crashing or giving garbage; `ColorProfileCmm.apply` checks that the source has enough values
 - **Breaking**: `ColorProfileCmm.buildTransformations` no longer takes `usePCSConversions`. Setting it fed XYZ values to Lab profiles and the other way around; PCS conversions are now always made, as in iccDEV
 - Lab to XYZ no longer clamps below the CIE linear segment: very dark saturated colours (for example L* 0 with b* > 0) keep their hue through a Lab to XYZ connection. iccDEV made the same change in its #3088
 - Matrix/TRC profiles get the perceptual reference black in perceptual intent whatever their version, as in iccDEV (they have no perceptual rendering of their own)
