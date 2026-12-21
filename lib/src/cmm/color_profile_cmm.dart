@@ -46,7 +46,11 @@ class ColorProfileCmm {
   /// space, the spaces must be the same. PCS values going into the first
   /// transform and coming out of the last one use the encoding of the API:
   /// v4 Lab (L/100, (a+128)/255, (b+128)/255) and plain XYZ (D50 white at
-  /// Y = 1).
+  /// Y = 1). That includes the input of an abstract profile and the Lab or
+  /// XYZ output of a device link. Values on a device side, such as the Lab
+  /// or XYZ data of a colour space profile, keep the encoding of the
+  /// profile, as in iccDEV. So does the Lab input of an abstract profile
+  /// with a lut16 tag, which iccDEV reads in the v2 encoding of the tag.
   ///
   /// Throws a [BadSpaceLinkException] when two transforms do not connect.
   /// See [buildTransformationsFromProfiles] to have the direction of each

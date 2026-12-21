@@ -51,6 +51,13 @@ Values are `Float64List`s:
 - Lab in the ICC v4 encoding: L / 100, (a + 128) / 255 and (b + 128) / 255;
 - XYZ as plain values, relative to the D50 white (0.9642, 1, 0.8249).
 
+These encodings apply to PCS values, which include the values an abstract
+profile takes and the Lab or XYZ values a device link gives. Lab or XYZ
+values that enter or leave a chain on a profile's device side, such as the
+data of a Lab or XYZ colour space profile, are device values in the profile's
+own encoding, as in the ICC's reference implementation. Like it, an abstract
+profile with a `lut16` tag reads its Lab input in the v2 encoding of that tag.
+
 Named colour profiles are read with `ColorProfileNamedColors.fromProfile`,
 which looks colours up by name and finds the nearest name to a PCS value. To
 convert a named colour, give `pcsIn(profile.header.resolvedPcs)` to a chain

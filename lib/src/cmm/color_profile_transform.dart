@@ -87,6 +87,11 @@ abstract class ColorProfileTransform {
         // An abstract profile goes from PCS to PCS, through its A2B0 tag.
         input = true;
         renderIntent = ColorProfileRenderingIntent.perceptual;
+      case DeviceClass.namedColor:
+        throw const UnsupportedProfileException(
+          'A named colour profile converts colour names, not colour values: '
+          'read it with ColorProfileNamedColors',
+        );
       // ignore: no_default_cases
       default:
         break;
@@ -177,10 +182,6 @@ abstract class ColorProfileTransform {
       } else {
         ColorProfilePCSUtils.xyzToLab(source: dest, dest: dest, noClip: true);
       }
-    } else {
-      dest[0] = dest[0].clamp(0, double.maxFinite);
-      dest[1] = dest[1].clamp(0, double.maxFinite);
-      dest[2] = dest[2].clamp(0, double.maxFinite);
     }
     return dest;
   }
