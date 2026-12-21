@@ -141,6 +141,29 @@ void main() {
       );
     });
 
+    for (final (name, grid) in [
+      ('a grid of 1 point', 1),
+      ('more grid points than its data holds', 255),
+    ]) {
+      test('rejects a lutAtoB CLUT with $name', () {
+        final lut = lutAToBType(
+          inputChannels: 3,
+          outputChannels: 3,
+          aCurves: [curvIdentityType(), curvIdentityType(), curvIdentityType()],
+          clut: Clut.sample([2, 2, 2], 3, (v) => v),
+          bCurves: [curvIdentityType(), curvIdentityType(), curvIdentityType()],
+        );
+        final data = ByteData.sublistView(lut);
+        final clutOffset = data.getUint32(24);
+        data.setUint8(clutOffset + 1, grid);
+        final profile = _parse(_rgbWithAToB0(lut));
+        expect(
+          () => profile.findTag(ICCColorProfileTag.icSigAToB0Tag),
+          _throwsFormat,
+        );
+      });
+    }
+
     test('rejects a lutAtoB element offset outside the tag', () {
       final lut = lutAToBType(
         inputChannels: 3,
@@ -212,6 +235,15 @@ void main() {
         Float64List.fromList([0.25, 0.5, 0.75]),
       );
       expect(result, hasLength(3));
+    });
+
+    test('reject an empty list of transforms or steps', () {
+      final cmm = ColorProfileCmm();
+      expect(() => cmm.buildTransformations([]), throwsArgumentError);
+      expect(
+        () => cmm.apply([], Float64List.fromList([0.5, 0.5, 0.5])),
+        throwsArgumentError,
+      );
     });
 
     test('reject a source pixel with too few values', () {
