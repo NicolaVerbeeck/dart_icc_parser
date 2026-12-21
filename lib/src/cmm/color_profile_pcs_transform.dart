@@ -66,16 +66,16 @@ class ColorProfilePCSTransform extends ColorProfileTransform {
         if (source.adjustsPcsOut) {
           steps.add(
             ColorProfileScale3.create(
-              source.pcsScale![0],
-              source.pcsScale![1],
-              source.pcsScale![2],
+              source.outPcsScale[0],
+              source.outPcsScale[1],
+              source.outPcsScale[2],
             ),
           );
           steps.add(
             ColorProfileOffset3.create(
-              source.pcsOffset![0],
-              source.pcsOffset![1],
-              source.pcsOffset![2],
+              source.outPcsOffset[0],
+              source.outPcsOffset[1],
+              source.outPcsOffset[2],
             ),
           );
         }
@@ -116,16 +116,16 @@ class ColorProfilePCSTransform extends ColorProfileTransform {
         if (source.adjustsPcsOut) {
           steps.add(
             ColorProfileScale3.create(
-              source.pcsScale![0],
-              source.pcsScale![1],
-              source.pcsScale![2],
+              source.outPcsScale[0],
+              source.outPcsScale[1],
+              source.outPcsScale[2],
             ),
           );
           steps.add(
             ColorProfileOffset3.create(
-              source.pcsOffset![0],
-              source.pcsOffset![1],
-              source.pcsOffset![2],
+              source.outPcsOffset[0],
+              source.outPcsOffset[1],
+              source.outPcsOffset[2],
             ),
           );
         }
@@ -175,16 +175,16 @@ class ColorProfilePCSTransform extends ColorProfileTransform {
         if (source.adjustsPcsOut) {
           steps.add(
             ColorProfileScale3.create(
-              source.pcsScale![0],
-              source.pcsScale![1],
-              source.pcsScale![2],
+              source.outPcsScale[0],
+              source.outPcsScale[1],
+              source.outPcsScale[2],
             ),
           );
           steps.add(
             ColorProfileOffset3.create(
-              source.pcsOffset![0],
-              source.pcsOffset![1],
-              source.pcsOffset![2],
+              source.outPcsOffset[0],
+              source.outPcsOffset[1],
+              source.outPcsOffset[2],
             ),
           );
         }
@@ -222,16 +222,16 @@ class ColorProfilePCSTransform extends ColorProfileTransform {
         if (source.adjustsPcsOut) {
           steps.add(
             ColorProfileScale3.create(
-              source.pcsScale![0],
-              source.pcsScale![1],
-              source.pcsScale![2],
+              source.outPcsScale[0],
+              source.outPcsScale[1],
+              source.outPcsScale[2],
             ),
           );
           steps.add(
             ColorProfileOffset3.create(
-              source.pcsOffset![0],
-              source.pcsOffset![1],
-              source.pcsOffset![2],
+              source.outPcsOffset[0],
+              source.outPcsOffset[1],
+              source.outPcsOffset[2],
             ),
           );
         }

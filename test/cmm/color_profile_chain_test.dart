@@ -206,6 +206,20 @@ void main() {
     });
   });
 
+  test('a named colour profile points to ColorProfileNamedColors', () {
+    final named = _load('test/resources/iccdev/cmm-namedcolor-v4.icc');
+    expect(
+      () => _create(named, isInput: true),
+      throwsA(
+        isA<UnsupportedProfileException>().having(
+          (e) => e.message,
+          'message',
+          contains('ColorProfileNamedColors'),
+        ),
+      ),
+    );
+  });
+
   group('buildTransformationsFromProfiles', () {
     test('alternates directions: RGB to CMYK to RGB', () {
       final steps = cmm.buildTransformationsFromProfiles([

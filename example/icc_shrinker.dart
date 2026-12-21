@@ -3,9 +3,6 @@ import 'dart:typed_data';
 
 import 'package:collection/collection.dart';
 import 'package:icc_parser/icc_parser.dart';
-import 'package:icc_parser/src/types/color_profile_tag_entry.dart';
-import 'package:icc_parser/src/types/color_profile_tag_table.dart';
-import 'package:icc_parser/src/types/tag/color_profile_tags.dart';
 
 void main(List<String> args) {
   if (args.length < 3) {
