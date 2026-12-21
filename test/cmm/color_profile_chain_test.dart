@@ -184,20 +184,47 @@ void main() {
       );
     });
 
-    test(
-      'a device link can follow an output profile but nothing follows it',
-      () {
-        final steps = cmm.buildTransformationsFromProfiles([srgb, japan, link]);
-        expect(
-          cmm.apply(steps, Float64List.fromList([0.2, 0.4, 0.6])),
-          hasLength(4),
-        );
-        expect(
-          () => cmm.buildTransformationsFromProfiles([link, japan]),
-          throwsA(isA<BadSpaceLinkException>()),
-        );
-      },
-    );
+    test('a device link can follow an output profile', () {
+      final steps = cmm.buildTransformationsFromProfiles([srgb, japan, link]);
+      expect(
+        cmm.apply(steps, Float64List.fromList([0.2, 0.4, 0.6])),
+        hasLength(4),
+      );
+    });
+
+    test('the profile after a device link takes its device values', () {
+      // CMYK to CMYK, then CMYK to the PCS and on to RGB.
+      final toPcs = cmm.buildTransformationsFromProfiles([link, japan]);
+      expect(toPcs.map((s) => s.transform.isInput), [true, true]);
+      expect(
+        cmm.apply(toPcs, Float64List.fromList([0.1, 0.2, 0.3, 0.4])),
+        hasLength(3),
+      );
+
+      final toRgb = cmm.buildTransformationsFromProfiles([
+        link,
+        japan,
+        srgb,
+      ], intent: ColorProfileRenderingIntent.icRelativeColorimetric);
+      final byHand = cmm.buildTransformations([
+        _create(link, isInput: true),
+        _create(japan, isInput: true),
+        _create(srgb, isInput: false),
+      ]);
+      final cmyk = Float64List.fromList([0.1, 0.2, 0.3, 0.4]);
+      expect(cmm.apply(toRgb, cmyk), cmm.apply(byHand, cmyk));
+
+      // Two links in a row.
+      final twice = cmm.buildTransformationsFromProfiles([link, link]);
+      expect(cmm.apply(twice, cmyk), hasLength(4));
+    });
+
+    test('a device link cannot follow a profile used to the PCS', () {
+      expect(
+        () => cmm.buildTransformationsFromProfiles([japan, link]),
+        throwsA(isA<BadSpaceLinkException>()),
+      );
+    });
 
     test('needs one intent per profile', () {
       expect(

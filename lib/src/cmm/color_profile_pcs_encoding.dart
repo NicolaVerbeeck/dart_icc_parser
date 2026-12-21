@@ -50,12 +50,16 @@ final class ColorProfilePcsEncodingTransform extends ColorProfileTransform {
 
   /// The conversion needed after [last], the last transform of a chain, or
   /// null if its output needs none.
+  ///
+  /// The Lab or XYZ values a device link gives are converted like PCS
+  /// values: iccDEV's CIccXform::GetDstSpace makes no difference between a
+  /// link and any other transform used to the PCS.
   static ColorProfilePcsEncodingTransform? after(ColorProfileTransform last) =>
       _create(
         last,
         last.getDestinationColorSpace(),
         toInternal: false,
-        legacyLab: last.pcsAtDestination && last.useLegacyPCS,
+        legacyLab: last.isInput && last.useLegacyPCS,
       );
 
   static ColorProfilePcsEncodingTransform? _create(

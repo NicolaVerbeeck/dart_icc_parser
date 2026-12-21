@@ -40,9 +40,10 @@ final rgb = cmm.apply(steps, Float64List.fromList([0.1, 0.2, 0.3, 0.4]));
 the way the ICC's reference implementation does: the first profile converts
 to the PCS (or from it, with `sourceIsPcs: true`), each next one goes the
 other way, abstract profiles always convert PCS to PCS, and a device link can
-only come first or after a profile used from the PCS. To choose the
-directions yourself, create a `ColorProfileTransform` per profile and pass
-them to `buildTransformations`.
+only come first or after a profile used from the PCS; the profile after a
+link takes the device values the link gives. To choose the directions
+yourself, create a `ColorProfileTransform` per profile and pass them to
+`buildTransformations`.
 
 Values are `Float64List`s:
 

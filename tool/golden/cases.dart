@@ -330,6 +330,23 @@ final List<GoldenCase> goldenCases = [
   GoldenCase('link-rgb-cmyk', [
     GoldenStep(_golden('v4-link-rgb-cmyk.icc'), 0, isInput: true),
   ], 'RGB '),
+  // Links to XYZ and Lab give their values as PCS values.
+  GoldenCase('link-rgb-xyz', [
+    GoldenStep(_golden('v2-link-rgb-xyz-lut16.icc'), 0, isInput: true),
+  ], 'RGB '),
+  GoldenCase('link-rgb-lab', [
+    GoldenStep(_golden('v2-link-rgb-lab-lut16.icc'), 0, isInput: true),
+  ], 'RGB '),
+  // The profile after a link takes the device values the link gives.
+  GoldenCase('link-rgb-cmyk>japancolor>srgb-v4.relative', [
+    GoldenStep(_golden('v4-link-rgb-cmyk.icc'), 0, isInput: true),
+    const GoldenStep(_japan, 1, isInput: true),
+    const GoldenStep(_srgb, 1, isInput: false),
+  ], 'RGB '),
+  GoldenCase('link-rgb-cmyk>link-cmyk-cmyk', [
+    GoldenStep(_golden('v4-link-rgb-cmyk.icc'), 0, isInput: true),
+    GoldenStep(_golden('v4-link-cmyk-cmyk.icc'), 0, isInput: true),
+  ], 'RGB '),
   GoldenCase('srgb-v4>japancolor>link-cmyk-cmyk.relative', [
     const GoldenStep(_srgb, 1, isInput: true),
     const GoldenStep(_japan, 1, isInput: false),

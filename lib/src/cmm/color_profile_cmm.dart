@@ -126,8 +126,9 @@ class ColorProfileCmm {
   ///   input profile is followed by an output profile;
   /// - an abstract profile always converts PCS to PCS, in perceptual intent;
   /// - a device link converts device values to device values, and can only
-  ///   come first or after a profile used from the PCS; nothing can follow
-  ///   it.
+  ///   come first or after a profile used from the PCS; the profile after it
+  ///   takes the device values the link gives, as in iccDEV's
+  ///   CIccNamedColorCmm.
   ///
   /// [intent] applies to every profile, unless [intents] gives one per
   /// profile.
@@ -165,7 +166,9 @@ class ColorProfileCmm {
           useD2BTags: useD2BTags,
         ),
       );
-      lastInput = isInput;
+      // A device link gives device values: the next profile takes them.
+      lastInput =
+          isInput && profile.header.resolvedDeviceClass != DeviceClass.link;
     }
     return buildTransformations(transforms);
   }

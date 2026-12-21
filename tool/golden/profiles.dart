@@ -19,6 +19,8 @@ Map<String, Uint8List> syntheticProfiles() => {
   'v4-rgb-mab-xyz.icc': _v4RgbMabXyz(),
   'v4-link-cmyk-cmyk.icc': _v4LinkCmykCmyk(),
   'v4-link-rgb-cmyk.icc': _v4LinkRgbCmyk(),
+  'v2-link-rgb-xyz-lut16.icc': _v2LinkRgbLut16('XYZ '),
+  'v2-link-rgb-lab-lut16.icc': _v2LinkRgbLut16('Lab '),
   'v4-abstract-lab.icc': _v4AbstractLab(),
   'v2-6clr-lut16.icc': _v26ClrLut16(),
 };
@@ -503,6 +505,62 @@ Uint8List _v4LinkRgbCmyk() {
           curvIdentityType(),
           curvSampled(32, (x) => math.pow(x, 0.9).toDouble()),
         ],
+      ),
+    );
+  return b.build();
+}
+
+/// A v2 device link from RGB to [destination], Lab or XYZ: the values it
+/// gives are encoded as PCS values.
+Uint8List _v2LinkRgbLut16(String destination) {
+  final b = IccProfileBuilder(
+    deviceClass: 'link',
+    colorSpace: 'RGB ',
+    pcs: destination,
+    version: 0x02400000,
+  );
+  final toLinear = [
+    for (var i = 0; i < 3; ++i)
+      [for (var n = 0; n < 256; ++n) _srgbToLinear(n / 255)],
+  ];
+  List<double> xyz(List<double> rgb) => [
+    for (var i = 0; i < 3; ++i)
+      _srgbToXyz[i * 3] * rgb[0] +
+          _srgbToXyz[i * 3 + 1] * rgb[1] +
+          _srgbToXyz[i * 3 + 2] * rgb[2],
+  ];
+  double f(double t) => t > 216 / 24389
+      ? math.pow(t, 1 / 3).toDouble()
+      : (24389 / 27 * t + 16) / 116;
+  b
+    ..add(
+      'desc',
+      _desc(b.version, 'Synthetic v2 RGB to ${destination.trim()} lut16 link'),
+    )
+    ..add('cprt', _cprt(b.version))
+    ..add('pseq', pseqType(['Source', 'Destination'], v4: false))
+    ..add(
+      'A2B0',
+      lut16Type(
+        inputTables: toLinear,
+        clut: Clut.sample([9, 9, 9], 3, (rgb) {
+          final value = xyz(rgb);
+          if (destination == 'XYZ ') {
+            return [for (final v in value) v * _xyzScale];
+          }
+          final fx = f(value[0] / d50[0]);
+          final fy = f(value[1] / d50[1]);
+          final fz = f(value[2] / d50[2]);
+          return [
+            // lut16 holds Lab in the v2 encoding.
+            for (final v in labToPcs(
+              116 * fy - 16,
+              500 * (fx - fy),
+              200 * (fy - fz),
+            ))
+              _clamp01(v * 65280 / 65535),
+          ];
+        }),
       ),
     );
   return b.build();
