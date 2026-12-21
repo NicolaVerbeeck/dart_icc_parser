@@ -54,6 +54,24 @@ void main() {
       expect(_parse(bytes).hasValidProfileId, isFalse);
     });
 
+    test('does not match when the size in the header is below a header', () {
+      // The ID used to be computed on that many bytes: a RangeError.
+      for (final size in [0, 50, 127]) {
+        final bytes = File('test/resources/sRGB_v4_ICC_preference.icc')
+            .readAsBytesSync();
+        ByteData.sublistView(bytes).setUint32(0, size);
+        expect(_parse(bytes).hasValidProfileId, isFalse, reason: 'size $size');
+      }
+    });
+
+    test('needs at least a header', () {
+      expect(
+        () => ColorProfile.computeProfileId(Uint8List(127)),
+        throwsA(isA<IccFormatException>()),
+      );
+      expect(ColorProfile.computeProfileId(Uint8List(128)), hasLength(16));
+    });
+
     test('is null for a profile without one', () {
       final bytes = File('test/resources/JapanColor2011Coated.icc')
           .readAsBytesSync();
@@ -76,6 +94,10 @@ void main() {
 
         expect(written.length % 4, 0);
         expect(ByteData.sublistView(written).getUint32(0), written.length);
+        // The header is the same, apart from the size and the profile ID.
+        final bytes = File(path).readAsBytesSync();
+        expect(written.sublist(4, 84), bytes.sublist(4, 84));
+        expect(written.sublist(100, 128), bytes.sublist(100, 128));
         expect(copy.tagTable.length, original.tagTable.length);
         for (final entry in copy.tagTable.tags) {
           expect(entry.offset.value % 4, 0);
@@ -105,6 +127,45 @@ void main() {
         }
       });
     }
+
+    test('writes the header of the profile, not the one of its stream', () {
+      final original = _parse(
+        File('test/resources/sRGB_v4_ICC_preference.icc').readAsBytesSync(),
+      );
+      final h = original.header;
+      expect(h.renderingIntent.value, 0);
+      final changed = ColorProfile(
+        original.stream,
+        ColorProfileHeader(
+          size: h.size,
+          cmmType: h.cmmType,
+          version: h.version,
+          deviceClass: h.deviceClass,
+          colorSpace: h.colorSpace,
+          pcs: h.pcs,
+          dateTime: h.dateTime,
+          signature: h.signature,
+          platform: h.platform,
+          flags: h.flags,
+          manufacturer: h.manufacturer,
+          model: h.model,
+          attributes: h.attributes,
+          renderingIntent: const Unsigned32Number(1),
+          illuminant: h.illuminant,
+          creator: const Unsigned32Number(0x74657374),
+          profileID: h.profileID,
+        ),
+        original.tagTable,
+      );
+
+      final copy = _parse(changed.write());
+
+      expect(copy.header.renderingIntent.value, 1);
+      expect(copy.header.creator.value, 0x74657374);
+      expect(copy.header.version.value, h.version.value);
+      expect(copy.hasValidProfileId, isTrue);
+      expect(copy.tagTable.length, original.tagTable.length);
+    });
 
     test('writes shared tag data once', () {
       // The red, green and blue TRC tags share one curve.

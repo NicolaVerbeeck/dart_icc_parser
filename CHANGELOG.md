@@ -1,6 +1,6 @@
 ## 0.3.0 (unreleased)
 
-- Fix `ColorProfile.write()`: tags are 4-byte aligned (written profiles could not be read back), shared tag data is written once, the header is copied as is, and version 4 profiles get their profile ID computed again. Add `ColorProfile.computeProfileId` and `hasValidProfileId`
+- Fix `ColorProfile.write()`: tags are 4-byte aligned (written profiles could not be read back), shared tag data is written once, the header keeps its reserved bytes, and version 4 profiles get their profile ID computed again. Add `ColorProfile.computeProfileId` and `hasValidProfileId`
 - Export the tag model (`ICCColorProfileTag`, `ColorProfileTag` and the tag classes, the tag table and entries), so `findTag` can be used without importing `src/`. Add `ColorProfile.parse(Uint8List)`, `findTagBySignature` and `tagSignatures`; parsed tags are cached
 - Parse the metadata tag types: `desc` (v2 text description), `mluc`, `text`, `sf32` (such as the chromatic adaptation matrix), `sig `, `dtim`, `meas`, `view`, `chrm` and `clrt`. `ColorProfile` gets `description` and `copyright`
 - Add gamut (`gamt` tag) and preview (`pre0`-`pre2` tags, for soft proofing) transforms: `ColorProfileTransformLutType.gamut` and `.preview`, as in iccDEV

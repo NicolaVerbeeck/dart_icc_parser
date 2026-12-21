@@ -149,9 +149,10 @@ class ColorProfile {
   /// Writes the profile to a byte array.
   ///
   /// Tag data is 4-byte aligned, and tags that share their data in this
-  /// profile share it in the written one. The header is copied as it is,
-  /// except for the size and, for version 4 profiles and later, the profile
-  /// ID, which is computed again; version 2 profiles get a zero ID.
+  /// profile share it in the written one. The header is written from
+  /// [header], with the reserved bytes of the profile this one was read
+  /// from, except for the size and, for version 4 profiles and later, the
+  /// profile ID, which is computed again; version 2 profiles get a zero ID.
   Uint8List write() {
     final tags = tagTable.tags;
     final tableEnd = 128 + 4 + tags.length * 12;
@@ -176,9 +177,13 @@ class ColorProfile {
     }
 
     final bytes = Uint8List(next);
+    // The reserved bytes of the header come from the stream, its fields
+    // from [header], which may not be the header the stream holds.
     stream.seek(0);
     bytes.setRange(0, 128, stream.readBytes(128));
-    final data = ByteData.sublistView(bytes)
+    final data = ByteData.sublistView(bytes);
+    header.toBytes(data, 0);
+    data
       ..setUint32(0, next)
       ..setUint32(128, entries.length);
     for (var i = 0; i < entries.length; ++i) {
@@ -200,7 +205,14 @@ class ColorProfile {
   /// The profile ID of the profile in [bytes], as ICC.1:2022 7.2.18
   /// defines it: the MD5 digest of the profile with its flags, rendering
   /// intent and profile ID fields set to zero.
+  ///
+  /// Throws an [IccFormatException] if [bytes] is shorter than a header.
   static Uint8List computeProfileId(Uint8List bytes) {
+    if (bytes.length < 128) {
+      throw IccFormatException(
+        'A profile has at least a header of 128 bytes, not ${bytes.length}',
+      );
+    }
     final copy = Uint8List.fromList(bytes)
       ..fillRange(44, 48, 0)
       ..fillRange(64, 68, 0)
@@ -209,10 +221,12 @@ class ColorProfile {
   }
 
   /// Whether the profile ID in the header matches the profile's data. A
-  /// profile without an ID (all zero) has none to check: null.
+  /// profile without an ID (all zero) has none to check: null. An ID is
+  /// not valid when the size in the header is less than a header.
   bool? get hasValidProfileId {
     if (header.profileID.every((b) => b == 0)) return null;
     final size = header.size.value;
+    if (size < 128) return false;
     stream.seek(0);
     final id = computeProfileId(
       stream.readBytes(size <= stream.length ? size : stream.length),
