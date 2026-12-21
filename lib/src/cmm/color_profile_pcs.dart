@@ -127,14 +127,16 @@ abstract class ColorProfilePCSUtils {
     }
   }
 
+  /// The inverse of [icCubeth]. Below the cube root's knee this follows the
+  /// CIE linear segment all the way down, so a Lab value with f(X), f(Y) or
+  /// f(Z) under 16/116 (L* = 0 with b* > 0, for example) gives a negative
+  /// XYZ component instead of 0, and converts back to the same Lab. iccDEV
+  /// does the same since its #3088.
   static double icICubeth(double v) {
     if (v > 0.20689303448275862068965517241379) {
       return v * v * v;
-    } else if (v > 16.0 / 116.0) {
-      return (v - 16.0 / 116.0) / 7.787037037037037037037037037037;
-    } else {
-      return 0;
     }
+    return (v - 16.0 / 116.0) / 7.787037037037037037037037037037;
   }
 
   static void icXyzToPcs(Float64List pixel) {

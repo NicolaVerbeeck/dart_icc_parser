@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:fixnum/fixnum.dart';
+import 'package:icc_parser/src/error.dart';
 import 'package:icc_parser/src/utils/data_stream.dart';
 import 'package:icc_parser/src/utils/list_utils.dart';
 import 'package:meta/meta.dart';
@@ -34,6 +34,7 @@ final class ColorProfileCLUT {
     required int inputChannelCount,
     required int outputChannelCount,
   }) {
+    _checkChannels(data, inputChannelCount, outputChannelCount);
     // Skip 16-inputChannelCount bytes as we will never need them
     final gridPoints = data.readBytes(inputChannelCount);
     data.skip(16 - inputChannelCount);
@@ -75,18 +76,43 @@ final class ColorProfileCLUT {
     required int precision,
     required Uint8List gridPoints,
   }) {
+    _checkChannels(data, inputChannelCount, outputChannelCount);
+    if (precision != 1 && precision != 2) {
+      throw IccFormatException(
+        'CLUT precision must be 1 or 2 bytes, not $precision',
+        offset: data.position,
+      );
+    }
+    // Check the size before allocating anything for it: the grid sizes come
+    // from the data and their product can be huge.
+    final available = data.remaining ~/ (outputChannelCount * precision);
+    var totalNumGridPoints = 1;
+    for (final points in gridPoints) {
+      if (points < 2) {
+        throw IccFormatException(
+          'A CLUT needs at least 2 grid points per input, not $points',
+          offset: data.position,
+        );
+      }
+      totalNumGridPoints *= points;
+      if (totalNumGridPoints > available) {
+        throw IccFormatException(
+          'A CLUT of ${gridPoints.join('x')} points and $outputChannelCount '
+          'outputs does not fit in the ${data.remaining} bytes left',
+          offset: data.position,
+        );
+      }
+    }
+
     // Init lists
     final dimensionSize = Uint32List(inputChannelCount);
     final maxGridPoints = Uint8List(inputChannelCount);
 
     var i = inputChannelCount - 1;
     dimensionSize[i] = outputChannelCount;
-    var numPoints = Int64(gridPoints[i]);
     for (i--; i >= 0; i--) {
       dimensionSize[i] = dimensionSize[i + 1] * gridPoints[i + 1];
-      numPoints *= Int64(gridPoints[i]);
     }
-    final totalNumGridPoints = numPoints.toInt32().toInt();
     final size = totalNumGridPoints * outputChannelCount;
 
     final dataPoints = data.readBytes(size * precision);
@@ -112,6 +138,54 @@ final class ColorProfileCLUT {
       offsets: offsets,
       precision: precision,
     );
+  }
+
+  static void _checkChannels(DataStream data, int inputs, int outputs) {
+    if (inputs < 1 || inputs > 15 || outputs < 1 || outputs > 15) {
+      throw IccFormatException(
+        'A CLUT has 1 to 15 inputs and outputs, not $inputs and $outputs',
+        offset: data.position,
+      );
+    }
+  }
+
+  /// Multilinear interpolation for any number of inputs, as iccDEV's
+  /// CIccCLUT::InterpND (its Interp5d and Interp6d give the same result).
+  Float64List interpolateNd(Float64List source) {
+    final inputs = inputChannelCount;
+    final fractions = Float64List(inputs);
+    var base = 0;
+    for (var i = 0; i < inputs; ++i) {
+      final max = maxGridPoints[i];
+      final position = source[i].clampDouble(0, 1.0) * max;
+      var cell = position.floor();
+      var fraction = position - cell;
+      if (cell >= max) {
+        cell = max - 1;
+        fraction = 1;
+      }
+      fractions[i] = fraction;
+      base += cell * dimensionSize[i];
+    }
+
+    final dest = Float64List(outputChannelCount);
+    for (var corner = 0; corner < 1 << inputs; ++corner) {
+      var weight = 1.0;
+      var offset = base;
+      for (var i = 0; i < inputs; ++i) {
+        if ((corner >> i) & 1 == 1) {
+          weight *= fractions[i];
+          offset += dimensionSize[i];
+        } else {
+          weight *= 1 - fractions[i];
+        }
+      }
+      if (weight == 0) continue;
+      for (var o = 0; o < outputChannelCount; ++o) {
+        dest[o] += weight * _getValue(offset + o);
+      }
+    }
+    return dest;
   }
 
   Float64List interpolate4d(Float64List source) {
@@ -418,8 +492,12 @@ final class ColorProfileCLUT {
   }
 }
 
-extension _NumExt on num {
+extension _NumExt on double {
+  /// Clamps to 0..1 for a CLUT grid; NaN counts as 0, as in iccDEV's
+  /// icClutGridClamp.
   double clampDouble(double min, double max) {
-    return clamp(min, max).toDouble();
+    if (!(this > min)) return min;
+    if (this > max) return max;
+    return this;
   }
 }

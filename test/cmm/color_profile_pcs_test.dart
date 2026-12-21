@@ -240,7 +240,12 @@ void main() {
         ColorProfilePCSUtils.icICubeth(0.1479310345),
         (0.1479310345 - 16.0 / 116.0) / 7.787037037037037037037037037037,
       );
-      expect(ColorProfilePCSUtils.icICubeth(0.12), 0);
+      // Below 16/116 the linear segment continues: no clamp to 0.
+      expect(
+        ColorProfilePCSUtils.icICubeth(0.12),
+        (0.12 - 16.0 / 116.0) / 7.787037037037037037037037037037,
+      );
+      expect(ColorProfilePCSUtils.icICubeth(0.12), lessThan(0));
     });
     test('icXyzToPcs', () {
       final pixel = threeDoubles(1, 2, 3);
