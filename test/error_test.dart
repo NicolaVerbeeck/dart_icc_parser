@@ -21,5 +21,32 @@ void main() {
       const exception = InvalidSignatureException(expected: 1, got: 2);
       expect(exception.toString(), "Invalid signature: expected 1, got 2");
     });
+
+    test('Test IccFormatException', () {
+      const exception = IccFormatException('Bad curve');
+      expect(exception, isA<FormatException>());
+      expect(exception.message, 'Bad curve');
+      expect(exception.offset, isNull);
+      expect(exception.source, isNull);
+      expect(exception.toString(), 'IccFormatException: Bad curve');
+    });
+
+    test('Test IccFormatException with an offset', () {
+      const exception = IccFormatException('Bad curve', offset: 12);
+      expect(exception.offset, 12);
+      expect(
+        exception.toString(),
+        'IccFormatException: Bad curve (at byte 12)',
+      );
+    });
+
+    test('Test UnsupportedProfileException', () {
+      const exception = UnsupportedProfileException('No spectral data');
+      expect(exception.message, 'No spectral data');
+      expect(
+        exception.toString(),
+        'UnsupportedProfileException: No spectral data',
+      );
+    });
   });
 }

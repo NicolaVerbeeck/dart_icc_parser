@@ -1,10 +1,6 @@
 import 'dart:typed_data';
 
 import 'package:icc_parser/icc_parser.dart';
-import 'package:icc_parser/src/types/tag/clut/color_profile_clut.dart';
-import 'package:icc_parser/src/types/tag/color_profile_tag_type.dart';
-import 'package:icc_parser/src/types/tag/curve/color_profile_curve.dart';
-import 'package:icc_parser/src/types/tag/curve/color_profile_tag_curve.dart';
 import 'package:icc_parser/src/types/tag/lut/color_profile_mbb.dart';
 import 'package:icc_parser/src/utils/list_utils.dart';
 import 'package:meta/meta.dart';
@@ -29,7 +25,26 @@ final class ColorProfileTagLut16 extends ColorProfileMBB {
     required super.bCurves,
     required super.clut,
     required this.xyzMatrix,
-  }) : super(isInputMatrix: true, mCurves: null, matrix: null);
+    ColorProfileMatrix? matrix,
+    List<ColorProfileCurve>? mCurves,
+  }) : super(isInputMatrix: true, mCurves: mCurves, matrix: matrix);
+
+  /// Returns this tag set up for XYZ input. The matrix of a lut16 tag
+  /// applies to XYZ input only, before the input tables: matrix, input
+  /// tables, CLUT, output tables. The input tables therefore move behind the
+  /// matrix, as M curves, as iccDEV does in CIccTagLut16::SetColorSpaces.
+  ColorProfileTagLut16 withXyzInput() {
+    return ColorProfileTagLut16(
+      inputChannelCount: inputChannelCount,
+      outputChannelCount: outputChannelCount,
+      aCurves: aCurves,
+      bCurves: null,
+      mCurves: bCurves,
+      matrix: ColorProfileMatrix.withoutOffsets(xyzMatrix),
+      clut: clut,
+      xyzMatrix: xyzMatrix,
+    );
+  }
 
   factory ColorProfileTagLut16.fromBytes(DataStream data) {
     final signature = data.readUnsigned32Number();
@@ -54,6 +69,23 @@ final class ColorProfileTagLut16 extends ColorProfileMBB {
 
     final inputTableEntriesCount = data.readUnsigned16Number();
     final outputTableEntriesCount = data.readUnsigned16Number();
+    checkLutChannels(
+      data,
+      inputChannelCount.value,
+      outputChannelCount.value,
+      clutPoints.value,
+    );
+    for (final entries in [
+      inputTableEntriesCount.value,
+      outputTableEntriesCount.value,
+    ]) {
+      if (entries < 2 || entries > 4096) {
+        throw IccFormatException(
+          'lut16 tables have 2 to 4096 entries, not $entries',
+          offset: data.position,
+        );
+      }
+    }
 
     final bCurves = List<ColorProfileCurve>.generate(
       inputChannelCount.value,

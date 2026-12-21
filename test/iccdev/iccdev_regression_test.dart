@@ -7,12 +7,6 @@ import 'dart:typed_data';
 
 import 'package:icc_parser/icc_parser.dart';
 import 'package:icc_parser/src/cmm/color_profile_pcs.dart';
-import 'package:icc_parser/src/types/tag/color_profile_tags.dart';
-import 'package:icc_parser/src/types/tag/curve/color_profile_tag_curve.dart';
-import 'package:icc_parser/src/types/tag/lut/color_profile_tag_lut16.dart';
-import 'package:icc_parser/src/types/tag/lut/color_profile_tag_lut8.dart';
-import 'package:icc_parser/src/types/tag/lut/color_profile_tag_lut_a_to_b.dart';
-import 'package:icc_parser/src/types/tag/lut/color_profile_tag_lut_b_to_a.dart';
 import 'package:test/test.dart';
 
 ColorProfile _load(String path) {
@@ -59,6 +53,29 @@ void main() {
         expect(offsets, hasLength(1));
       });
     }
+  });
+
+  // lab-to-xyz-noclip.cpp
+  group('Lab to XYZ follows the CIE linear segment without clipping', () {
+    test('the inverse cube root stays linear below the knee', () {
+      expect(
+        ColorProfilePCSUtils.icICubeth(0),
+        closeTo(-(16 / 116) / 7.787037037037037, 1e-12),
+      );
+    });
+
+    test('L* 0 with b* 50 gives a negative Z and converts back', () {
+      final lab = Float64List.fromList([0, 0, 50]);
+      final xyz = Float64List(3);
+      ColorProfilePCSUtils.icLabToXYZ(xyz, lab: lab);
+      expect(xyz[2], lessThan(0));
+
+      final back = Float64List(3);
+      ColorProfilePCSUtils.icXYZtoLab(back, xyz: xyz);
+      for (var i = 0; i < 3; ++i) {
+        expect(back[i], closeTo(lab[i], 1e-9));
+      }
+    });
   });
 
   // v2-legacy-pcs.cpp, groups 1 and 2.

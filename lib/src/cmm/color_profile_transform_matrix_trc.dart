@@ -10,7 +10,6 @@ import 'package:icc_parser/src/types/tag/color_profile_tags.dart';
 import 'package:icc_parser/src/types/tag/curve/color_profile_curve.dart';
 import 'package:icc_parser/src/types/tag/curve/color_profile_tag_curve.dart';
 import 'package:icc_parser/src/types/tag/xyz/color_profile_xyz_tag.dart';
-import 'package:icc_parser/src/utils/list_utils.dart';
 import 'package:icc_parser/src/utils/num_utils.dart';
 import 'package:meta/meta.dart';
 
@@ -49,7 +48,7 @@ final class ColorProfileTransformMatrixTRC extends ColorProfileTransform {
 
     xyz = _getColumn(profile, ICCColorProfileTag.icSigGreenMatrixColumnTag);
     if (xyz == null) {
-      throw MissingTagException(ICCColorProfileTag.icSigRedMatrixColumnTag);
+      throw MissingTagException(ICCColorProfileTag.icSigGreenMatrixColumnTag);
     }
     matrix.m01 = xyz.xyz[0].x.value;
     matrix.m11 = xyz.xyz[0].y.value;
@@ -57,7 +56,7 @@ final class ColorProfileTransformMatrixTRC extends ColorProfileTransform {
 
     xyz = _getColumn(profile, ICCColorProfileTag.icSigBlueMatrixColumnTag);
     if (xyz == null) {
-      throw MissingTagException(ICCColorProfileTag.icSigRedMatrixColumnTag);
+      throw MissingTagException(ICCColorProfileTag.icSigBlueMatrixColumnTag);
     }
     matrix.m02 = xyz.xyz[0].x.value;
     matrix.m12 = xyz.xyz[0].y.value;
@@ -67,6 +66,10 @@ final class ColorProfileTransformMatrixTRC extends ColorProfileTransform {
       curves.add(_getCurve(profile, ICCColorProfileTag.icSigRedTRCTag));
       curves.add(_getCurve(profile, ICCColorProfileTag.icSigGreenTRCTag));
       curves.add(_getCurve(profile, ICCColorProfileTag.icSigBlueTRCTag));
+      // Matrix/TRC profiles connect through XYZ only (ICC.1:2022 8.3.3).
+      if (profile.header.pcs.value != ColorSpaceSignature.icSigXYZData.code) {
+        throw const BadSpaceLinkException();
+      }
     } else {
       if (profile.header.pcs.value != ColorSpaceSignature.icSigXYZData.code) {
         throw const BadSpaceLinkException();
@@ -94,7 +97,8 @@ final class ColorProfileTransformMatrixTRC extends ColorProfileTransform {
   @override
   Float64List apply(Float64List source, ColorProfileTransformationStep step) {
     final sourcePixel = checkSourceAbsolute(source, step);
-    final pixel = sourcePixel.copy();
+    // Either direction maps 3 values to 3 values.
+    final pixel = Float64List(3)..setRange(0, 3, sourcePixel);
 
     if (isInput) {
       // The curves are the profile's own TRCs, which map device values to
@@ -154,6 +158,9 @@ final class ColorProfileTransformMatrixTRC extends ColorProfileTransform {
   ) {
     final resolved = profile.findTag(tag);
     if (resolved != null && resolved is ColorProfileXYZTag) {
+      if (resolved.xyz.isEmpty) {
+        throw IccFormatException('The $tag tag holds no XYZ value');
+      }
       return resolved;
     }
     return null;

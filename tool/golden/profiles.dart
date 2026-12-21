@@ -15,11 +15,21 @@ Map<String, Uint8List> syntheticProfiles() => {
   'v4-gray-trc.icc': _v4GrayTrc(),
   'v4-gray-trc-lab.icc': _v4GrayTrcLab(),
   'v2-rgb-lut16-xyz.icc': _v2RgbLut16Xyz(),
+  'v2-rgb-lut8-xyz.icc': _v2RgbLut8Xyz(),
   'v4-rgb-mab-xyz.icc': _v4RgbMabXyz(),
   'v4-link-cmyk-cmyk.icc': _v4LinkCmykCmyk(),
   'v4-link-rgb-cmyk.icc': _v4LinkRgbCmyk(),
+  'v2-link-rgb-xyz-lut16.icc': _v2LinkRgbLut16('XYZ '),
+  'v2-link-rgb-lab-lut16.icc': _v2LinkRgbLut16('Lab '),
   'v4-abstract-lab.icc': _v4AbstractLab(),
   'v2-6clr-lut16.icc': _v26ClrLut16(),
+  'v2-rgb-lut16-xyz-d65-header.icc': _v2RgbLut16D65Header('XYZ '),
+  'v2-rgb-lut16-lab-d65-header.icc': _v2RgbLut16D65Header('Lab '),
+  'v2-rgb-matrix-trc-no-wtpt.icc': _v2RgbMatrixTrcNoWtpt(),
+  'v2-abstract-lab-lut16.icc': _v2AbstractLabLut16(),
+  'v2-lab-space-lut16.icc': _v2LabSpaceLut16(),
+  'v2-xyz-space-lut16.icc': _v2XyzSpaceLut16(),
+  'v2-abstract-xyz-lut16.icc': _v2AbstractXyzLut16(),
 };
 
 const _paperWhite = [0.8900, 0.9230, 0.7520];
@@ -343,6 +353,55 @@ Uint8List _v2RgbLut16Xyz() {
   return b.build();
 }
 
+/// The lut8 counterpart of [_v2RgbLut16Xyz]: the matrix of a lut8 tag also
+/// applies to XYZ input only.
+Uint8List _v2RgbLut8Xyz() {
+  final b = IccProfileBuilder(
+    deviceClass: 'mntr',
+    colorSpace: 'RGB ',
+    pcs: 'XYZ ',
+    version: 0x02400000,
+  );
+  _common(b, 'Synthetic v2 RGB lut8, XYZ PCS', d50);
+  final toLinear = [
+    for (var i = 0; i < 3; ++i)
+      [for (var n = 0; n < 256; ++n) _srgbToLinear(n / 255)],
+  ];
+  final toSrgb = [
+    for (var i = 0; i < 3; ++i)
+      [for (var n = 0; n < 256; ++n) _linearToSrgb(n / 255)],
+  ];
+  final inverse = _invert3x3(_srgbToXyz);
+  b
+    ..add(
+      'A2B0',
+      lut8Type(
+        // The input is not XYZ, so the matrix must be ignored.
+        matrix: [0.5, 0.0, 0.0, 0.0, 0.5, 0.0, 0.0, 0.0, 0.5],
+        inputTables: toLinear,
+        clut: Clut.sample([2, 2, 2], 3, (rgb) {
+          return [
+            for (var i = 0; i < 3; ++i)
+              (_srgbToXyz[i * 3] * rgb[0] +
+                      _srgbToXyz[i * 3 + 1] * rgb[1] +
+                      _srgbToXyz[i * 3 + 2] * rgb[2]) *
+                  _xyzScale,
+          ];
+        }),
+      ),
+    )
+    ..add(
+      'B2A0',
+      lut8Type(
+        // The input is XYZ: the matrix turns encoded XYZ into linear RGB.
+        matrix: [for (final v in inverse) v / _xyzScale],
+        inputTables: toSrgb,
+        clut: Clut.sample([2, 2, 2], 3, (rgb) => rgb),
+      ),
+    );
+  return b.build();
+}
+
 Uint8List _v4RgbMabXyz() {
   final b = IccProfileBuilder(
     deviceClass: 'mntr',
@@ -458,6 +517,57 @@ Uint8List _v4LinkRgbCmyk() {
   return b.build();
 }
 
+/// A CLUT from linear sRGB to [pcs], Lab or XYZ, as a lut16 holds them: Lab
+/// in the v2 encoding and XYZ as u1Fixed15.
+Clut _linearRgbClut(String pcs) {
+  double f(double t) => t > 216 / 24389
+      ? math.pow(t, 1 / 3).toDouble()
+      : (24389 / 27 * t + 16) / 116;
+  return Clut.sample([9, 9, 9], 3, (rgb) {
+    final xyz = [
+      for (var i = 0; i < 3; ++i)
+        _srgbToXyz[i * 3] * rgb[0] +
+            _srgbToXyz[i * 3 + 1] * rgb[1] +
+            _srgbToXyz[i * 3 + 2] * rgb[2],
+    ];
+    if (pcs == 'XYZ ') return [for (final v in xyz) v * _xyzScale];
+    final fx = f(xyz[0] / d50[0]);
+    final fy = f(xyz[1] / d50[1]);
+    final fz = f(xyz[2] / d50[2]);
+    return [
+      for (final v in labToPcs(116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)))
+        _clamp01(v * 65280 / 65535),
+    ];
+  });
+}
+
+/// A v2 device link from RGB to [destination], Lab or XYZ: the values it
+/// gives are encoded as PCS values.
+Uint8List _v2LinkRgbLut16(String destination) {
+  final b = IccProfileBuilder(
+    deviceClass: 'link',
+    colorSpace: 'RGB ',
+    pcs: destination,
+    version: 0x02400000,
+  );
+  final toLinear = [
+    for (var i = 0; i < 3; ++i)
+      [for (var n = 0; n < 256; ++n) _srgbToLinear(n / 255)],
+  ];
+  b
+    ..add(
+      'desc',
+      _desc(b.version, 'Synthetic v2 RGB to ${destination.trim()} lut16 link'),
+    )
+    ..add('cprt', _cprt(b.version))
+    ..add('pseq', pseqType(['Source', 'Destination'], v4: false))
+    ..add(
+      'A2B0',
+      lut16Type(inputTables: toLinear, clut: _linearRgbClut(destination)),
+    );
+  return b.build();
+}
+
 Uint8List _v4AbstractLab() {
   final b = IccProfileBuilder(
     deviceClass: 'abst',
@@ -546,5 +656,197 @@ Uint8List _v26ClrLut16() {
         }),
       ),
     );
+  return b.build();
+}
+
+/// A v2 RGB profile whose header illuminant is D65, which it should not be:
+/// profiles below version 5 are converted with D50 all the same. Its media
+/// white point is not D50 either, so absolute colorimetric intent scales.
+Uint8List _v2RgbLut16D65Header(String pcs) {
+  final b = IccProfileBuilder(
+    deviceClass: 'mntr',
+    colorSpace: 'RGB ',
+    pcs: pcs,
+    version: 0x02400000,
+    illuminant: const [0.9505, 1.0, 1.089],
+  );
+  _common(b, 'Synthetic v2 RGB lut16, ${pcs.trim()} PCS, D65 header', [
+    0.9,
+    0.95,
+    1.0,
+  ]);
+  final toLinear = [
+    for (var i = 0; i < 3; ++i)
+      [for (var n = 0; n < 256; ++n) _srgbToLinear(n / 255)],
+  ];
+  b
+    ..add('A2B0', lut16Type(inputTables: toLinear, clut: _linearRgbClut(pcs)))
+    ..add(
+      'B2A0',
+      lut16Type(
+        clut: Clut.sample(
+          [9, 9, 9],
+          3,
+          (v) => [
+            _clamp01(v[0] * 0.9 + v[1] * 0.1),
+            _clamp01(v[1] * 0.95),
+            _clamp01(v[2] * 0.85 + v[0] * 0.1),
+          ],
+        ),
+      ),
+    );
+  return b.build();
+}
+
+/// A v2 matrix/TRC profile without the media white point tag it should
+/// have: absolute colorimetric intent then uses the header illuminant.
+Uint8List _v2RgbMatrixTrcNoWtpt() {
+  final b = IccProfileBuilder(
+    deviceClass: 'mntr',
+    colorSpace: 'RGB ',
+    pcs: 'XYZ ',
+    version: 0x02400000,
+  );
+  List<double> colorant(int column) => [
+    for (var row = 0; row < 3; ++row) _srgbToXyz[row * 3 + column],
+  ];
+  b
+    ..add('desc', _desc(b.version, 'Synthetic v2 RGB matrix/TRC, no wtpt'))
+    ..add('cprt', _cprt(b.version))
+    ..add('rXYZ', xyzType([colorant(0)]))
+    ..add('gXYZ', xyzType([colorant(1)]))
+    ..add('bXYZ', xyzType([colorant(2)]))
+    ..add('rTRC', curvGammaType(2.2))
+    ..share('gTRC', 'rTRC')
+    ..share('bTRC', 'rTRC');
+  return b.build();
+}
+
+/// A v2 abstract profile with a lut16, whose Lab uses the v2 encoding.
+Uint8List _v2AbstractLabLut16() {
+  final b = IccProfileBuilder(
+    deviceClass: 'abst',
+    colorSpace: 'Lab ',
+    pcs: 'Lab ',
+    version: 0x02400000,
+  );
+  _common(b, 'Synthetic v2 abstract Lab lut16', d50);
+  b.add(
+    'A2B0',
+    lut16Type(
+      clut: Clut.sample([9, 9, 9], 3, (pcs) {
+        final lab = pcsToLab(pcs);
+        // A sepia tone.
+        return [
+          for (final v in labToPcs(
+            lab[0] * 0.95 + 3,
+            lab[1] * 0.3 + 8,
+            lab[2] * 0.3 + 18,
+          ))
+            _clamp01(v),
+        ];
+      }),
+    ),
+  );
+  return b.build();
+}
+
+/// A v2 colour space profile whose device data are Lab values.
+Uint8List _v2LabSpaceLut16() {
+  final b = IccProfileBuilder(
+    deviceClass: 'spac',
+    colorSpace: 'Lab ',
+    pcs: 'Lab ',
+    version: 0x02400000,
+  );
+  _common(b, 'Synthetic v2 Lab colour space lut16', d50);
+  b
+    ..add(
+      'A2B0',
+      lut16Type(
+        clut: Clut.sample(
+          [9, 9, 9],
+          3,
+          (lab) => [lab[0] * 0.9 + 0.05, lab[1] * 0.95 + 0.02, lab[2]],
+        ),
+      ),
+    )
+    ..add(
+      'B2A0',
+      lut16Type(
+        clut: Clut.sample(
+          [9, 9, 9],
+          3,
+          (pcs) => [
+            _clamp01((pcs[0] - 0.05) / 0.9),
+            _clamp01((pcs[1] - 0.02) / 0.95),
+            pcs[2],
+          ],
+        ),
+      ),
+    );
+  return b.build();
+}
+
+/// A v2 colour space profile whose device data are XYZ values, in the LUT
+/// encoding (u1Fixed15: 1.0 is stored as 32768 / 65535).
+Uint8List _v2XyzSpaceLut16() {
+  final b = IccProfileBuilder(
+    deviceClass: 'spac',
+    colorSpace: 'XYZ ',
+    pcs: 'XYZ ',
+    version: 0x02400000,
+  );
+  _common(b, 'Synthetic v2 XYZ colour space lut16', d50);
+  b
+    ..add(
+      'A2B0',
+      lut16Type(
+        clut: Clut.sample(
+          [9, 9, 9],
+          3,
+          (xyz) => [xyz[0] * 0.9, xyz[1] * 0.95, _clamp01(xyz[2] * 1.05)],
+        ),
+      ),
+    )
+    ..add(
+      'B2A0',
+      lut16Type(
+        clut: Clut.sample(
+          [9, 9, 9],
+          3,
+          (xyz) => [
+            _clamp01(xyz[0] / 0.9),
+            _clamp01(xyz[1] / 0.95),
+            xyz[2] / 1.05,
+          ],
+        ),
+      ),
+    );
+  return b.build();
+}
+
+/// A v2 abstract profile with XYZ values: PCS XYZ on both sides, so the
+/// lut16 matrix applies to its input.
+Uint8List _v2AbstractXyzLut16() {
+  final b = IccProfileBuilder(
+    deviceClass: 'abst',
+    colorSpace: 'XYZ ',
+    pcs: 'XYZ ',
+    version: 0x02400000,
+  );
+  _common(b, 'Synthetic v2 abstract XYZ lut16', d50);
+  b.add(
+    'A2B0',
+    lut16Type(
+      matrix: [0.95, 0.05, 0.0, 0.0, 1.0, 0.0, 0.0, 0.05, 0.9],
+      // Dim and warm.
+      clut: Clut.sample(
+        [9, 9, 9],
+        3,
+        (xyz) => [xyz[0] * 0.92, xyz[1] * 0.9, xyz[2] * 0.75],
+      ),
+    ),
+  );
   return b.build();
 }

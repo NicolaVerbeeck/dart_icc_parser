@@ -36,17 +36,31 @@ final class ColorProfileTagParametricCurve extends ColorProfileCurve {
       );
     }
 
+    // 12 is the size of the header, 4 the size of each parameter.
+    if (size < 12) {
+      throw IccFormatException(
+        'A parametric curve has at least 12 bytes, not $size',
+        offset: data.position,
+      );
+    }
     data.skip(4);
     final functionType = data.readUnsigned16Number().value;
     data.skip(2);
 
-    // 12 is the size of the header, 2 is the size of each parameter
-    final fallBack = (size - 12) ~/ 2;
+    // Unknown function types take every parameter that fits, as iccDEV does.
+    final fallBack = (size - 12) ~/ 4;
 
     final numberOfParameters = _numberOfParametersForFunction(
       functionType,
       fallBack,
     );
+    if (numberOfParameters > 2048 || 12 + numberOfParameters * 4 > size) {
+      throw IccFormatException(
+        'Parametric curve of type $functionType needs '
+        '$numberOfParameters parameters, which do not fit in $size bytes',
+        offset: data.position,
+      );
+    }
     final dParam = generateFloat64List(
       numberOfParameters,
       (_) => data.readSigned15Fixed16Number().value,
@@ -61,41 +75,47 @@ final class ColorProfileTagParametricCurve extends ColorProfileCurve {
 
   @override
   double apply(double value) {
-    double a;
-    double b;
-
     switch (functionType) {
       case 0:
-        return pow(value, dParam[0]).toDouble();
+        return _pow(value, dParam[0]);
       case 1:
-        a = dParam[1];
-        b = dParam[2];
+        final a = dParam[1];
+        final b = dParam[2];
+        if (a == 0) return 0;
         if (value >= -b / a) {
-          return pow(value * a + b, dParam[0]).toDouble();
+          return _pow(value * a + b, dParam[0]);
         }
         return 0;
-
       case 2:
-        a = dParam[1];
-        b = dParam[2];
+        final a = dParam[1];
+        final b = dParam[2];
+        if (a == 0) return dParam[3];
         if (value >= -b / a) {
-          return pow(value * a + b, dParam[0]).toDouble() + dParam[3];
+          return _pow(value * a + b, dParam[0]) + dParam[3];
         }
         return dParam[3];
       case 3:
-        if (value > dParam[4]) {
-          return pow(value * dParam[1] + dParam[2], dParam[0]).toDouble();
+        if (value >= dParam[4]) {
+          return _pow(value * dParam[1] + dParam[2], dParam[0]);
         }
         return dParam[3] * value;
       case 4:
-        if (value > dParam[4]) {
-          return pow(value * dParam[1] + dParam[2], dParam[0]).toDouble() +
-              dParam[5];
+        if (value >= dParam[4]) {
+          return _pow(value * dParam[1] + dParam[2], dParam[0]) + dParam[5];
         }
         return dParam[3] * value + dParam[6];
       default:
         return value;
     }
+  }
+
+  /// [base] to the power [gamma], with a negative base under a fractional
+  /// exponent counted as zero instead of giving NaN (iccDEV's
+  /// icParametricPow). An integer exponent keeps negative values: a gamma of
+  /// 1 is how extended-range linear data passes a curve.
+  static double _pow(double base, double gamma) {
+    final b = base < 0 && gamma != gamma.floorToDouble() ? 0.0 : base;
+    return pow(b, gamma).toDouble();
   }
 
   static int _numberOfParametersForFunction(int functionType, int fallBack) {

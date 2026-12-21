@@ -100,12 +100,10 @@ ColorProfile _parse(Uint8List bytes) => ColorProfile.fromBytes(
   ),
 );
 
-/// The PCS XYZ is encoded: the value 1.0 is stored as 32768 / 65535.
-Float64List _decode(Float64List pcs) =>
-    Float64List.fromList(pcs.map((v) => v * 65535 / 32768).toList());
+/// XYZ at the ends of a chain is plain XYZ: D50 white has Y = 1.
+Float64List _decode(Float64List pcs) => pcs;
 
-Float64List _encode(List<double> xyz) =>
-    Float64List.fromList(xyz.map((v) => v * 32768 / 65535).toList());
+Float64List _encode(List<double> xyz) => Float64List.fromList(xyz);
 
 double _srgbToLinear(double v) =>
     v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4).toDouble();

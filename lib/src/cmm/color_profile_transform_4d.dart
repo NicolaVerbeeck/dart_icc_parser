@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:icc_parser/src/cmm/color_profile_cmm.dart';
@@ -6,7 +7,6 @@ import 'package:icc_parser/src/color_profile.dart';
 import 'package:icc_parser/src/types/color_profile_matrix.dart';
 import 'package:icc_parser/src/types/tag/curve/color_profile_curve.dart';
 import 'package:icc_parser/src/types/tag/lut/color_profile_mbb.dart';
-import 'package:icc_parser/src/utils/list_utils.dart';
 import 'package:meta/meta.dart';
 
 @immutable
@@ -56,7 +56,9 @@ final class ColorProfileTransform4DLut extends ColorProfileTransform {
   @override
   Float64List apply(Float64List source, ColorProfileTransformationStep step) {
     final sourcePixel = checkSourceAbsolute(source, step);
-    final pixel = sourcePixel.copy();
+    // Room for the 4 inputs and for every output of the CLUT.
+    final pixel = Float64List(math.max(4, tag.outputChannelCount))
+      ..setRange(0, 4, sourcePixel);
     if (tag.isInputMatrix) {
       if (bCurves != null) {
         pixel[0] = bCurves![0].apply(pixel[0]);
@@ -66,9 +68,7 @@ final class ColorProfileTransform4DLut extends ColorProfileTransform {
       }
       if (tag.clut != null) {
         final res = tag.clut!.interpolate4d(pixel);
-        pixel[0] = res[0];
-        pixel[1] = res[1];
-        pixel[2] = res[2];
+        pixel.setRange(0, res.length, res);
       }
       if (aCurves != null) {
         for (var i = 0; i < tag.outputChannelCount; i++) {
@@ -84,10 +84,7 @@ final class ColorProfileTransform4DLut extends ColorProfileTransform {
       }
       if (tag.clut != null) {
         final res = tag.clut!.interpolate4d(pixel);
-        pixel[0] = res[0];
-        pixel[1] = res[1];
-        pixel[2] = res[2];
-        pixel[3] = res[3];
+        pixel.setRange(0, res.length, res);
       }
       if (mCurves != null) {
         for (var i = 0; i < tag.outputChannelCount; i++) {
@@ -104,10 +101,11 @@ final class ColorProfileTransform4DLut extends ColorProfileTransform {
       }
     }
 
+    // Cut to the outputs before the PCS adjustment, which expects 3 values.
     return checkDestinationAbsolute(
-      pixel,
+      Float64List.sublistView(pixel, 0, tag.outputChannelCount),
       step,
-    ).sublist(0, tag.outputChannelCount);
+    );
   }
 
   @override

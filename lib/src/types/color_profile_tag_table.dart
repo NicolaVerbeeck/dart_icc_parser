@@ -24,6 +24,8 @@ final class ColorProfileTagTable
   /// [bytes] must hold at least 4 bytes.
   factory ColorProfileTagTable.fromBytes(DataStream bytes) {
     final tagCount = bytes.readUnsigned32Number();
+    // Each entry takes 12 bytes: check before allocating for the count.
+    bytes.ensureAvailable(tagCount.value * 12);
     final tagTable = List<ColorProfileTagEntry>.generate(
       tagCount.value,
       (_) => ColorProfileTagEntry.fromBytes(bytes),

@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:icc_parser/src/cmm/color_profile_cmm.dart';
@@ -33,6 +34,8 @@ final class ColorProfileTransform3DLut extends ColorProfileTransform {
     required super.pcsScale,
     required super.pcsOffset,
     required this.interpolation,
+    super.lutType,
+    super.previewDestinationScale,
   });
 
   factory ColorProfileTransform3DLut.fromTag({
@@ -43,6 +46,8 @@ final class ColorProfileTransform3DLut extends ColorProfileTransform {
     required Float64List? pcsScale,
     required Float64List? pcsOffset,
     required ColorProfileInterpolation interpolation,
+    ColorProfileTransformLutType lutType = ColorProfileTransformLutType.color,
+    Float64List? previewDestinationScale,
   }) {
     final params = _begin(tag);
     return ColorProfileTransform3DLut(
@@ -57,13 +62,17 @@ final class ColorProfileTransform3DLut extends ColorProfileTransform {
       pcsScale: pcsScale,
       pcsOffset: pcsOffset,
       interpolation: interpolation,
+      lutType: lutType,
+      previewDestinationScale: previewDestinationScale,
     );
   }
 
   @override
   Float64List apply(Float64List source, ColorProfileTransformationStep step) {
     final sourcePixel = checkSourceAbsolute(source, step);
-    final pixel = sourcePixel.copyWithSize(tag.outputChannelCount);
+    // Room for the 3 inputs and for every output of the CLUT.
+    final pixel = Float64List(math.max(3, tag.outputChannelCount))
+      ..setRange(0, 3, sourcePixel);
     if (tag.isInputMatrix) {
       final _bCurves = bCurves;
       if (_bCurves != null) {
@@ -130,7 +139,12 @@ final class ColorProfileTransform3DLut extends ColorProfileTransform {
       }
     }
 
-    return checkDestinationAbsolute(pixel, step);
+    return checkDestinationAbsolute(
+      pixel.length == tag.outputChannelCount
+          ? pixel
+          : Float64List.sublistView(pixel, 0, tag.outputChannelCount),
+      step,
+    );
   }
 
   @override

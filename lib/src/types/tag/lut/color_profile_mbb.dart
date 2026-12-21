@@ -1,3 +1,5 @@
+import 'package:icc_parser/src/utils/data_stream.dart';
+import 'package:icc_parser/src/error.dart';
 import 'package:icc_parser/src/types/color_profile_matrix.dart';
 import 'package:icc_parser/src/types/tag/clut/color_profile_clut.dart';
 import 'package:icc_parser/src/types/tag/color_profile_tag.dart';
@@ -32,4 +34,20 @@ abstract class ColorProfileMBB implements ColorProfileTag {
   final ColorProfileMatrix? matrix;
   final List<ColorProfileCurve>? bCurves;
   final List<ColorProfileCurve>? mCurves;
+}
+
+/// Checks the channel and grid counts of a lut8 or lut16 tag.
+void checkLutChannels(DataStream data, int inputs, int outputs, int grid) {
+  if (inputs < 1 || inputs > 15 || outputs < 1 || outputs > 15) {
+    throw IccFormatException(
+      'A LUT has 1 to 15 inputs and outputs, not $inputs and $outputs',
+      offset: data.position,
+    );
+  }
+  if (grid < 2) {
+    throw IccFormatException(
+      'A LUT needs at least 2 grid points, not $grid',
+      offset: data.position,
+    );
+  }
 }
