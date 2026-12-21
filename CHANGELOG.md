@@ -1,7 +1,7 @@
 ## 0.3.0 (unreleased)
 
 - Add the saturation and absolute colorimetric rendering intents. Absolute colorimetric uses the relative colorimetric tags and scales the PCS from D50 to the media white point, as in iccDEV; a profile without a media white point tag uses its header illuminant, which makes it the same as relative colorimetric. `ColorProfileRenderingIntent` gets a `code` with the ICC intent number
-- The PCS illuminant of profiles below version 5 is D50 whatever their header says, as in iccDEV: a header illuminant that is not D50 no longer changes the conversions between Lab and XYZ (`ColorProfile.getNormIlluminantXYZ`)
+- **Breaking**: the PCS illuminant of profiles below version 5 is D50 whatever their header says, and exactly iccDEV's 0.9642, 1, 0.8249 rather than the s15Fixed16 numbers a header stores for D50: a header illuminant that is not D50 no longer changes the conversions between Lab and XYZ, and the results of those conversions move by about 1e-5 at most from 0.2.0, closer to iccDEV. `ColorProfile.getNormIlluminantXYZ` returns a `List<double>` instead of a `List<Signed15Fixed16Number>`
 - Add black point compensation (`blackPointCompensation` on `ColorProfileTransform.create` and `buildTransformationsFromProfiles`), ported from iccDEV's CIccApplyBPC
 - Support gray profiles: monochrome (gray TRC) profiles with an XYZ or Lab PCS in both directions, as in iccDEV, and gray LUT profiles
 - Support LUTs with 1, 2 and 5 to 15 inputs (gray, two colour and n-colour devices up to 15 inks), with multilinear CLUT interpolation

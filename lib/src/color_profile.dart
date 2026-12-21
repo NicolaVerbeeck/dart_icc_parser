@@ -4,7 +4,6 @@ import 'package:collection/collection.dart';
 import 'package:icc_parser/src/cmm/enums.dart';
 import 'package:icc_parser/src/error.dart';
 import 'package:icc_parser/src/types/color_profile_header.dart';
-import 'package:icc_parser/src/types/color_profile_primitives.dart';
 import 'package:icc_parser/src/types/color_profile_tag_table.dart';
 import 'package:icc_parser/src/types/tag/color_profile_tag.dart';
 import 'package:icc_parser/src/types/tag/color_profile_tags.dart';
@@ -59,22 +58,20 @@ class ColorProfile {
   /// 'acsp', the signature at byte 36 of every ICC profile.
   static const _profileSignature = 0x61637370;
 
-  /// D50 (0.9642, 1, 0.8249) as profiles encode it in their header.
-  static const _d50 = [
-    Signed15Fixed16Number(integerPart: 0, fractionalPart: 0xF6D6),
-    Signed15Fixed16Number(integerPart: 1, fractionalPart: 0),
-    Signed15Fixed16Number(integerPart: 0, fractionalPart: 0xD32D),
-  ];
+  /// The PCS white of profiles below version 5, as iccDEV's icD50XYZ.
+  static const _d50 = [0.9642, 1.0, 0.8249];
 
-  /// Gets the XYZ values of the illuminant of the PCS.
+  /// Gets the X, Y and Z of the illuminant of the PCS.
   ///
   /// This is D50 for profiles below version 5, whatever their header says,
-  /// as in iccDEV's CIccProfile::getNormIlluminantXYZ: a header illuminant
-  /// that is not D50 does not change the conversion. From version 5 it is
-  /// the header illuminant.
-  List<Signed15Fixed16Number> getNormIlluminantXYZ() {
+  /// as in iccDEV's CIccProfile::getNormIlluminantXYZ: exactly 0.9642, 1 and
+  /// 0.8249, not the s15Fixed16 numbers a header stores for them, and a
+  /// header illuminant that is not D50 does not change the conversion. From
+  /// version 5 it is the header illuminant.
+  List<double> getNormIlluminantXYZ() {
     if (header.version.value < 0x05000000) return _d50;
-    return [header.illuminant.x, header.illuminant.y, header.illuminant.z];
+    final illuminant = header.illuminant;
+    return [illuminant.x.value, illuminant.y.value, illuminant.z.value];
   }
 
   @override

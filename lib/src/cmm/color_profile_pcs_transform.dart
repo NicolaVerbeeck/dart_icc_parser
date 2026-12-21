@@ -301,9 +301,7 @@ final class ColorProfileLab2ToXyz implements ColorProfilePcsStep {
 
   factory ColorProfileLab2ToXyz.create(ColorProfile profile) {
     final xyzWhite = profile.getNormIlluminantXYZ();
-    return ColorProfileLab2ToXyz(
-      xyzWhite: Float64List.fromList(xyzWhite.map((e) => e.value).toList()),
-    );
+    return ColorProfileLab2ToXyz(xyzWhite: Float64List.fromList(xyzWhite));
   }
 
   @override
@@ -327,9 +325,7 @@ final class ColorProfileXyzToLab2 implements ColorProfilePcsStep {
 
   factory ColorProfileXyzToLab2.create(ColorProfile profile) {
     final xyzWhite = profile.getNormIlluminantXYZ();
-    return ColorProfileXyzToLab2(
-      xyzWhite: Float64List.fromList(xyzWhite.map((e) => e.value).toList()),
-    );
+    return ColorProfileXyzToLab2(xyzWhite: Float64List.fromList(xyzWhite));
   }
 
   @override
@@ -353,9 +349,7 @@ final class ColorProfileLabToXyz implements ColorProfilePcsStep {
 
   factory ColorProfileLabToXyz.create(ColorProfile profile) {
     final xyzWhite = profile.getNormIlluminantXYZ();
-    return ColorProfileLabToXyz(
-      xyzWhite: Float64List.fromList(xyzWhite.map((e) => e.value).toList()),
-    );
+    return ColorProfileLabToXyz(xyzWhite: Float64List.fromList(xyzWhite));
   }
 
   @override
@@ -379,9 +373,7 @@ final class ColorProfileXyzToLab implements ColorProfilePcsStep {
 
   factory ColorProfileXyzToLab.create(ColorProfile profile) {
     final xyzWhite = profile.getNormIlluminantXYZ();
-    return ColorProfileXyzToLab(
-      xyzWhite: Float64List.fromList(xyzWhite.map((e) => e.value).toList()),
-    );
+    return ColorProfileXyzToLab(xyzWhite: Float64List.fromList(xyzWhite));
   }
 
   @override

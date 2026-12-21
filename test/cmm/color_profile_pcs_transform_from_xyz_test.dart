@@ -3,7 +3,6 @@ import 'dart:typed_data';
 import 'package:icc_parser/src/cmm/color_profile_pcs_transform.dart';
 import 'package:icc_parser/src/cmm/enums.dart';
 import 'package:icc_parser/src/types/color_profile_header.dart';
-import 'package:icc_parser/src/types/color_profile_primitives.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:test/test.dart';
 
@@ -30,16 +29,9 @@ void _testTargetLab() {
           .thenReturn(ColorSpaceSignature.icSigXYZData);
       when(() => source.profile).thenReturn(mockSource);
       when(() => destination.profile).thenReturn(mockDestination);
-      when(() => mockSource.getNormIlluminantXYZ()).thenReturn([
-        const Signed15Fixed16Number(integerPart: 1, fractionalPart: 2),
-        const Signed15Fixed16Number(integerPart: 3, fractionalPart: 4),
-        const Signed15Fixed16Number(integerPart: 5, fractionalPart: 6),
-      ]);
-      when(() => mockDestination.getNormIlluminantXYZ()).thenReturn([
-        const Signed15Fixed16Number(integerPart: 7, fractionalPart: 8),
-        const Signed15Fixed16Number(integerPart: 9, fractionalPart: 9),
-        const Signed15Fixed16Number(integerPart: 10, fractionalPart: 11),
-      ]);
+      when(() => mockSource.getNormIlluminantXYZ()).thenReturn([1.1, 3.3, 5.5]);
+      when(() => mockDestination.getNormIlluminantXYZ())
+          .thenReturn([7.7, 9.9, 10.1]);
       when(() => mockSource.illuminant)
           .thenReturn(ColorProfileIlluminant.illuminantD50);
       when(() => mockDestination.illuminant)
@@ -157,16 +149,9 @@ void _testTargetXYZ() {
           .thenReturn(ColorSpaceSignature.icSigXYZData);
       when(() => source.profile).thenReturn(mockSource);
       when(() => destination.profile).thenReturn(mockDestination);
-      when(() => mockSource.getNormIlluminantXYZ()).thenReturn([
-        const Signed15Fixed16Number(integerPart: 1, fractionalPart: 2),
-        const Signed15Fixed16Number(integerPart: 3, fractionalPart: 4),
-        const Signed15Fixed16Number(integerPart: 5, fractionalPart: 6),
-      ]);
-      when(() => mockDestination.getNormIlluminantXYZ()).thenReturn([
-        const Signed15Fixed16Number(integerPart: 7, fractionalPart: 8),
-        const Signed15Fixed16Number(integerPart: 9, fractionalPart: 9),
-        const Signed15Fixed16Number(integerPart: 10, fractionalPart: 11),
-      ]);
+      when(() => mockSource.getNormIlluminantXYZ()).thenReturn([1.1, 3.3, 5.5]);
+      when(() => mockDestination.getNormIlluminantXYZ())
+          .thenReturn([7.7, 9.9, 10.1]);
       when(() => mockSource.illuminant)
           .thenReturn(ColorProfileIlluminant.illuminantD50);
       when(() => mockDestination.illuminant)
