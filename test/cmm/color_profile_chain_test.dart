@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:icc_parser/icc_parser.dart';
+import 'package:icc_parser/src/cmm/color_profile_pcs_encoding.dart';
 import 'package:test/test.dart';
 
 import '../support/icc_profile_builder.dart';
@@ -62,6 +63,26 @@ void main() {
       expect(white[0], closeTo(0.9642, 1e-3));
       expect(white[1], closeTo(1.0, 1e-3));
       expect(white[2], closeTo(0.8249, 1e-3));
+    });
+
+    test('The encoding steps go from XYZ to XYZ', () {
+      for (final isInput in [true, false]) {
+        final steps = cmm.buildTransformations([
+          _create(matrixTrc, isInput: isInput),
+        ]);
+        expect(steps, hasLength(2));
+        // After an input transform, before an output transform.
+        final encoding = (isInput ? steps.last : steps.first).transform;
+        expect(encoding, isA<ColorProfilePcsEncodingTransform>());
+        expect(
+          encoding.getSourceColorSpace(),
+          ColorSpaceSignature.icSigXYZData,
+        );
+        expect(
+          encoding.getDestinationColorSpace(),
+          ColorSpaceSignature.icSigXYZData,
+        );
+      }
     });
 
     test('XYZ goes in plain', () {
