@@ -1,3 +1,4 @@
+import 'package:icc_parser/src/cmm/errors.dart';
 import 'package:icc_parser/src/error.dart';
 import 'package:icc_parser/src/types/tag/color_profile_tags.dart';
 import 'package:test/test.dart';

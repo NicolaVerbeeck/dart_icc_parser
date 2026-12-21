@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:icc_parser/icc_parser.dart';
+import 'package:icc_parser/icc_cmm.dart';
 import 'package:icc_parser/src/utils/md5.dart';
 import 'package:test/test.dart';
 

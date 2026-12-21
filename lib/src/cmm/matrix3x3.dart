@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:icc_parser/src/error.dart';
+import 'package:icc_parser/src/cmm/errors.dart';
 
 class Matrix3x3 {
   final Float64List _matrix;

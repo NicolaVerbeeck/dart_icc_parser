@@ -1,4 +1,5 @@
-// Uses only the public library, as a package user would.
+// Uses only the parsing library, package:icc_parser/icc_parser.dart, as a
+// package user who only reads profiles would.
 
 import 'dart:io';
 
@@ -10,7 +11,7 @@ void main() {
     File('test/resources/sRGB_v4_ICC_preference.icc').readAsBytesSync(),
   );
 
-  test('tags can be read with the public library alone', () {
+  test('tags can be read with the parsing library alone', () {
     final white = srgb.findTag(ICCColorProfileTag.icSigMediaWhitePointTag);
     expect(white, isA<ColorProfileXYZTag>());
     final aToB = srgb.findTag(ICCColorProfileTag.icSigAToB1Tag);
@@ -40,5 +41,25 @@ void main() {
     final entry = srgb.tagTable.tags.first;
     expect(entry, isA<ColorProfileTagEntry>());
     expect(entry.read(srgb.stream), isA<ColorProfileTag>());
+  });
+
+  test('the parsing library does not depend on the CMM', () {
+    // The parsing library and the code it exports must not import the CMM,
+    // so users who only read profiles do not get it.
+    final parsing = [
+      File('lib/icc_parser.dart'),
+      ...Directory('lib/src')
+          .listSync(recursive: true)
+          .whereType<File>()
+          .where((f) => !f.path.startsWith('lib/src/cmm/')),
+    ];
+    final directive = RegExp(r"^(?:import|export) '([^']+)'", multiLine: true);
+    for (final file in parsing) {
+      for (final match in directive.allMatches(file.readAsStringSync())) {
+        final uri = match.group(1)!;
+        expect(uri, isNot(contains('src/cmm/')), reason: file.path);
+        expect(uri, isNot(endsWith('icc_cmm.dart')), reason: file.path);
+      }
+    }
   });
 }

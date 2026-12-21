@@ -1,5 +1,6 @@
-## 0.3.0 (unreleased)
+## 1.0.0
 
+- **Breaking**: the package has two libraries. `package:icc_parser/icc_parser.dart` reads and writes profiles; `package:icc_parser/icc_cmm.dart` converts colours (`ColorProfileCmm`, `ColorProfileTransform`, `ColorProfileNamedColors`, the transform enums, and `BadSpaceLinkException`, `MissingTagException`, `UnsupportedProfileException` and `MatrixCannotBeInvertedException`) and also exports `icc_parser.dart`. Code that converts colours imports `icc_cmm.dart` instead of `icc_parser.dart`; code that only reads profiles keeps its import
 - Add `THIRD_PARTY_NOTICES.md` with the licence of iccDEV, which parts of this library are ported from
 - Do not clamp negative XYZ in the PCS adjustment of perceptual intent, absolute colorimetric intent and black point compensation, as iccDEV: matrix/TRC display profiles used from the PCS in perceptual intent or with BPC were off for dark and saturated colours
 - Lab and XYZ values on a device side of a chain keep the profile's own encoding, as in iccDEV: the data of XYZ colour space profiles and the Lab input of v2 lut16 abstract profiles were converted as if they were v4 PCS values

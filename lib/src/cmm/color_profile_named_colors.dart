@@ -2,8 +2,8 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:icc_parser/src/cmm/color_profile_pcs.dart';
+import 'package:icc_parser/src/cmm/errors.dart';
 import 'package:icc_parser/src/color_profile.dart';
-import 'package:icc_parser/src/error.dart';
 import 'package:icc_parser/src/types/color_profile_header.dart';
 import 'package:icc_parser/src/types/tag/color_profile_tags.dart';
 import 'package:icc_parser/src/types/tag/named/color_profile_tag_named_color2.dart';

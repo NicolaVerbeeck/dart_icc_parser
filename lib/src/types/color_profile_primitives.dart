@@ -4,7 +4,7 @@ import 'package:fixnum/fixnum.dart';
 import 'package:meta/meta.dart';
 
 /// IEEE 754 32-bit floating point number
-/// See ICC.1:2010 [4.3]
+/// See ICC.1:2010, section 4.3
 @immutable
 final class Float32Number {
   /// The value of the number
@@ -40,7 +40,7 @@ final class Float32Number {
 }
 
 /// Date time representation, in UTC
-/// /// See ICC.1:2010 [4.2]
+/// See ICC.1:2010, section 4.2
 @immutable
 final class DateTimeNumber {
   /// Year, actual year, not offset
@@ -130,7 +130,7 @@ final class DateTimeNumber {
 }
 
 /// Represents an offset and size of an entry in the structure
-/// ICC.1:2010 [4.4]
+/// ICC.1:2010, section 4.4
 @immutable
 final class PositionNumber {
   /// Offset of the entry in the structure, in bytes
@@ -172,10 +172,10 @@ final class PositionNumber {
 }
 
 /// An 8-byte value, used to associate a normalized device code with a measurement
-/// ICC.1:2010 [4.5]
+/// ICC.1:2010, section 4.5
 @immutable
 final class Response16Number {
-  /// 16 bit number in the interval [DeviceMin to DeviceMax] (0x0000 to 0xFFFF)
+  /// 16 bit number from DeviceMin to DeviceMax (0x0000 to 0xFFFF)
   final int number;
 
   /// Measurement value

@@ -5,7 +5,7 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:icc_parser/icc_parser.dart';
+import 'package:icc_parser/icc_cmm.dart';
 import 'package:test/test.dart';
 
 /// Parses [bytes], reads every tag, checks the profile ID, writes the

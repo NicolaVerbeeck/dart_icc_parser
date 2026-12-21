@@ -12,7 +12,7 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:icc_parser/icc_parser.dart';
+import 'package:icc_parser/icc_cmm.dart';
 
 Future<void> main(List<String> args) async {
   final options = args.where((a) => a.startsWith('--')).toSet();

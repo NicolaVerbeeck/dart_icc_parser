@@ -1,8 +1,8 @@
 import 'dart:typed_data';
 
 import 'package:collection/collection.dart';
-import 'package:icc_parser/src/cmm/enums.dart';
 import 'package:icc_parser/src/error.dart';
+import 'package:icc_parser/src/types/color_profile_enums.dart';
 import 'package:icc_parser/src/types/color_profile_header.dart';
 import 'package:icc_parser/src/types/color_profile_tag_table.dart';
 import 'package:icc_parser/src/types/tag/basic/color_profile_basic_tags.dart';

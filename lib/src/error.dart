@@ -1,41 +1,12 @@
-import 'package:icc_parser/src/types/matrix3x3.dart';
-import 'package:icc_parser/src/types/tag/color_profile_tags.dart';
-
-class MatrixCannotBeInvertedException implements Exception {
-  final Matrix3x3 matrix;
-
-  MatrixCannotBeInvertedException(this.matrix);
-
-  @override
-  String toString() {
-    return "Matrix can't be inverted: $matrix";
-  }
-}
-
-class MissingTagException implements Exception {
-  final ICCColorProfileTag tag;
-
-  MissingTagException(this.tag);
-
-  @override
-  String toString() {
-    return "Missing required tag: $tag";
-  }
-}
-
-class BadSpaceLinkException implements Exception {
-  const BadSpaceLinkException();
-
-  @override
-  String toString() {
-    return "Bad space link";
-  }
-}
-
+/// Thrown when a tag's type signature is not the one its parser reads.
 class InvalidSignatureException implements Exception {
+  /// The signature expected.
   final int expected;
+
+  /// The signature found.
   final int got;
 
+  /// Creates the exception.
   const InvalidSignatureException({required this.expected, required this.got});
 
   @override
@@ -63,17 +34,4 @@ class IccFormatException implements FormatException {
   @override
   String toString() =>
       'IccFormatException: $message${offset == null ? '' : ' (at byte $offset)'}';
-}
-
-/// Thrown when a profile is valid but uses something this library does not
-/// support yet, such as a tag type or a colour space.
-class UnsupportedProfileException implements Exception {
-  /// What is not supported.
-  final String message;
-
-  /// Creates an exception with a [message].
-  const UnsupportedProfileException(this.message);
-
-  @override
-  String toString() => 'UnsupportedProfileException: $message';
 }

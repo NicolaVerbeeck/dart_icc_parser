@@ -6,7 +6,7 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:icc_parser/icc_parser.dart';
+import 'package:icc_parser/icc_cmm.dart';
 
 /// Maximum absolute difference allowed between iccDEV and this library, in
 /// the encoding of the API (device values 0..1, v4 Lab 0..1, plain XYZ).

@@ -1,7 +1,7 @@
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:icc_parser/icc_parser.dart';
+import 'package:icc_parser/icc_cmm.dart';
 import 'package:test/test.dart';
 
 /// sRGB colorants adapted to D50, as stored in the sRGB IEC61966-2.1 profile.

@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:icc_parser/icc_parser.dart';
+import 'package:icc_parser/icc_cmm.dart';
 
 /// Converts a few CMYK colours with a CMYK profile to the colour space of a
 /// second device profile, such as an RGB profile, and back.

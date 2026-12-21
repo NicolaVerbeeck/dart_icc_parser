@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:icc_parser/icc_parser.dart';
+import 'package:icc_parser/icc_cmm.dart';
 import 'package:icc_parser/src/cmm/color_profile_pcs_encoding.dart';
 import 'package:test/test.dart';
 

@@ -1,39 +1,81 @@
 [![Version](https://img.shields.io/pub/v/icc_parser.svg)](https://pub.dev/packages/icc_parser) [![codecov](https://codecov.io/gh/NicolaVerbeeck/dart_icc_parser/graph/badge.svg?token=PRSHAXR5EM)](https://codecov.io/gh/NicolaVerbeeck/dart_icc_parser)
 
-Pure dart implementation of (a subset of) ICC 4.4 color profiles and transformations.
+A pure Dart library that reads ICC colour profiles (versions 2 and 4, up to
+ICC.1:2022) and converts colours with them. The colour management code is a
+port of [iccDEV](https://github.com/InternationalColorConsortium/iccDEV), the
+ICC's reference implementation, and its results are tested against iccDEV's.
 
 ## Features
 
-- Parse ICC profiles (version 4.4 and lower)
-- Create color transformations from ICC profiles (not all tags are supported yet) 
+- Read profiles: the header, the tag table and the tags, including LUTs,
+  curves, named colours and metadata such as the description and copyright.
+  Write them back, with the profile ID computed again.
+- Convert colours through chains of profiles: input, display, output, colour
+  space, abstract and device link profiles, with gray, RGB, CMYK and up to 15
+  colorants.
+- All four rendering intents, black point compensation, gamut checks and
+  soft proofing (preview).
+- Named colour profiles: look colours up by name, or find the nearest name to
+  a colour.
+- Malformed profiles fail with an exception rather than a crash or a huge
+  allocation.
 
-## Getting started
+Not supported: iccMAX (version 5) features, such as `mpet` tags, spectral
+data and multiplex connection spaces.
 
-For publicly available color profiles, see [ICC's website](https://www.color.org/profiles2.xalter).
+## Libraries
 
-## Usage
+The package has two libraries; import the one you need.
+
+| Import | For |
+| --- | --- |
+| `package:icc_parser/icc_parser.dart` | Reading and writing profiles |
+| `package:icc_parser/icc_cmm.dart` | Converting colours; it also exports `icc_parser.dart` |
+
+## Reading a profile
 
 ```dart
-ColorProfile load(String path) {
-  final bytes = File(path).readAsBytesSync();
-  return ColorProfile.fromBytes(
-    DataStream(
-      data: ByteData.sublistView(bytes),
-      length: bytes.length,
-      offset: 0,
-    ),
-  );
+import 'dart:io';
+
+import 'package:icc_parser/icc_parser.dart';
+
+void main() {
+  final profile = ColorProfile.parse(File('profile.icc').readAsBytesSync());
+  print(profile.description);
+  print(profile.header.resolvedColorSpace);
+
+  final white = profile.findTag(ICCColorProfileTag.icSigMediaWhitePointTag);
+  if (white is ColorProfileXYZTag) print(white.xyz.first);
 }
+```
 
-final cmm = ColorProfileCmm();
-// CMYK to RGB: the first profile is used from its colour space to the
-// profile connection space (PCS), the second one from the PCS.
-final steps = cmm.buildTransformationsFromProfiles(
-  [load('cmyk.icc'), load('rgb.icc')],
-  intent: ColorProfileRenderingIntent.icRelativeColorimetric,
-);
+`findTag` returns tags of types this library does not parse as a
+`ColorProfileUnknownTag` holding their bytes; `write()` gives the bytes of the
+profile.
 
-final rgb = cmm.apply(steps, Float64List.fromList([0.1, 0.2, 0.3, 0.4]));
+## Converting colours
+
+```dart
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:icc_parser/icc_cmm.dart';
+
+void main() {
+  ColorProfile load(String path) =>
+      ColorProfile.parse(File(path).readAsBytesSync());
+
+  final cmm = ColorProfileCmm();
+  // CMYK to RGB: the first profile is used from its colour space to the
+  // profile connection space (PCS), the second one from the PCS.
+  final steps = cmm.buildTransformationsFromProfiles(
+    [load('cmyk.icc'), load('rgb.icc')],
+    intent: ColorProfileRenderingIntent.icRelativeColorimetric,
+  );
+
+  final rgb = cmm.apply(steps, Float64List.fromList([0.1, 0.2, 0.3, 0.4]));
+  print(rgb);
+}
 ```
 
 `buildTransformationsFromProfiles` works out the direction of each profile
@@ -66,11 +108,20 @@ that starts from the PCS of `profile`.
 Gamut checks and soft proofing use `ColorProfileTransformLutType.gamut` and
 `ColorProfileTransformLutType.preview` with `ColorProfileTransform.create`.
 
-Malformed profiles throw an `IccFormatException`; valid profiles that use
-something this library does not support throw an
-`UnsupportedProfileException`.
+## Errors
+
+Malformed profiles throw an `IccFormatException` (from `icc_parser.dart`).
+From `icc_cmm.dart`, profiles that do not connect in a chain throw a
+`BadSpaceLinkException`, a profile without a tag its transform needs throws a
+`MissingTagException`, and valid profiles that use something this library
+does not support throw an `UnsupportedProfileException`.
 
 ## Additional information
 
-This package is still under development and not all tags are supported yet. 
-If you need a specific tag, please open an issue or a pull request.
+For publicly available colour profiles, see the
+[ICC's website](https://www.color.org/profiles2.xalter).
+
+Issues and pull requests are welcome on
+[GitHub](https://github.com/NicolaVerbeeck/dart_icc_parser). The package is
+licensed under the Apache License 2.0; the parts ported from iccDEV are also
+under its BSD 3-Clause licence, see `THIRD_PARTY_NOTICES.md`.

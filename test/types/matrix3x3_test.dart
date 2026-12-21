@@ -1,5 +1,5 @@
-import 'package:icc_parser/src/error.dart';
-import 'package:icc_parser/src/types/matrix3x3.dart';
+import 'package:icc_parser/src/cmm/errors.dart';
+import 'package:icc_parser/src/cmm/matrix3x3.dart';
 import 'package:test/test.dart';
 
 void main() {
