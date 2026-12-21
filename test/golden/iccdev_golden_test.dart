@@ -114,7 +114,7 @@ void main() {
           lessThanOrEqualTo(goldenTolerance),
           reason: 'Worst at input row $row',
         );
-      }, skip: _knownFailures[c.id] ?? unsupportedReason(c));
+      }, skip: _knownFailures[c.id] ?? unsupportedFromProfilesReason(c));
     }
   });
 }

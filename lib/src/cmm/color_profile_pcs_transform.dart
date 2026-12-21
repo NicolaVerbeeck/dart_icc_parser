@@ -28,7 +28,7 @@ class ColorProfilePCSTransform extends ColorProfileTransform {
     ColorProfileTransform source,
     ColorProfileTransform destination,
   ) {
-    if (!source.isInput || (destination.isInput && !destination.isAbstract)) {
+    if (!source.pcsAtDestination || !destination.pcsAtSource) {
       throw const BadSpaceLinkException();
     }
 
@@ -63,19 +63,19 @@ class ColorProfilePCSTransform extends ColorProfileTransform {
         } else {
           steps.add(ColorProfileLabToXyz.create(source.profile));
         }
-        if (source.doAdjustPCS) {
+        if (source.adjustsPcsOut) {
           steps.add(
             ColorProfileScale3.create(
-              source.pcsScale![0],
-              source.pcsScale![1],
-              source.pcsScale![2],
+              source.outPcsScale[0],
+              source.outPcsScale[1],
+              source.outPcsScale[2],
             ),
           );
           steps.add(
             ColorProfileOffset3.create(
-              source.pcsOffset![0],
-              source.pcsOffset![1],
-              source.pcsOffset![2],
+              source.outPcsOffset[0],
+              source.outPcsOffset[1],
+              source.outPcsOffset[2],
             ),
           );
         }
@@ -86,7 +86,7 @@ class ColorProfilePCSTransform extends ColorProfileTransform {
         if (xyzConvertStep != null) {
           steps.add(xyzConvertStep);
         }
-        if (destination.doAdjustPCS) {
+        if (destination.adjustsPcsIn) {
           steps.add(
             ColorProfileOffset3.create(
               destination.pcsOffset![0] / destination.pcsScale![0],
@@ -113,19 +113,19 @@ class ColorProfilePCSTransform extends ColorProfileTransform {
         } else {
           steps.add(ColorProfileLabToXyz.create(source.profile));
         }
-        if (source.doAdjustPCS) {
+        if (source.adjustsPcsOut) {
           steps.add(
             ColorProfileScale3.create(
-              source.pcsScale![0],
-              source.pcsScale![1],
-              source.pcsScale![2],
+              source.outPcsScale[0],
+              source.outPcsScale[1],
+              source.outPcsScale[2],
             ),
           );
           steps.add(
             ColorProfileOffset3.create(
-              source.pcsOffset![0],
-              source.pcsOffset![1],
-              source.pcsOffset![2],
+              source.outPcsOffset[0],
+              source.outPcsOffset[1],
+              source.outPcsOffset[2],
             ),
           );
         }
@@ -136,7 +136,7 @@ class ColorProfilePCSTransform extends ColorProfileTransform {
         if (xyzConvertStep != null) {
           steps.add(xyzConvertStep);
         }
-        if (destination.doAdjustPCS) {
+        if (destination.adjustsPcsIn) {
           steps.add(
             ColorProfileOffset3.create(
               destination.pcsOffset![0] / destination.pcsScale![0],
@@ -172,19 +172,19 @@ class ColorProfilePCSTransform extends ColorProfileTransform {
       case ColorSpaceSignature.icSigLabData:
         const scale = 65535 / 32768;
         steps.add(ColorProfileScale3.create(scale, scale, scale));
-        if (source.doAdjustPCS) {
+        if (source.adjustsPcsOut) {
           steps.add(
             ColorProfileScale3.create(
-              source.pcsScale![0],
-              source.pcsScale![1],
-              source.pcsScale![2],
+              source.outPcsScale[0],
+              source.outPcsScale[1],
+              source.outPcsScale[2],
             ),
           );
           steps.add(
             ColorProfileOffset3.create(
-              source.pcsOffset![0],
-              source.pcsOffset![1],
-              source.pcsOffset![2],
+              source.outPcsOffset[0],
+              source.outPcsOffset[1],
+              source.outPcsOffset[2],
             ),
           );
         }
@@ -195,7 +195,7 @@ class ColorProfilePCSTransform extends ColorProfileTransform {
         if (xyzConvertStep != null) {
           steps.add(xyzConvertStep);
         }
-        if (destination.doAdjustPCS) {
+        if (destination.adjustsPcsIn) {
           steps.add(
             ColorProfileOffset3.create(
               destination.pcsOffset![0] / destination.pcsScale![0],
@@ -219,19 +219,19 @@ class ColorProfilePCSTransform extends ColorProfileTransform {
       case ColorSpaceSignature.icSigXYZData:
         const scale = 65535 / 32768;
         steps.add(ColorProfileScale3.create(scale, scale, scale));
-        if (source.doAdjustPCS) {
+        if (source.adjustsPcsOut) {
           steps.add(
             ColorProfileScale3.create(
-              source.pcsScale![0],
-              source.pcsScale![1],
-              source.pcsScale![2],
+              source.outPcsScale[0],
+              source.outPcsScale[1],
+              source.outPcsScale[2],
             ),
           );
           steps.add(
             ColorProfileOffset3.create(
-              source.pcsOffset![0],
-              source.pcsOffset![1],
-              source.pcsOffset![2],
+              source.outPcsOffset[0],
+              source.outPcsOffset[1],
+              source.outPcsOffset[2],
             ),
           );
         }
@@ -242,7 +242,7 @@ class ColorProfilePCSTransform extends ColorProfileTransform {
         if (xyzConvertStep != null) {
           steps.add(xyzConvertStep);
         }
-        if (destination.doAdjustPCS) {
+        if (destination.adjustsPcsIn) {
           steps.add(
             ColorProfileOffset3.create(
               destination.pcsOffset![0] / destination.pcsScale![0],

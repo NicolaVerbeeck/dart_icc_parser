@@ -100,8 +100,8 @@ final _profiles = [
     _iccdev('para-gamma-2.4.icc'),
     'RGB ',
     'XYZ ',
-    inputIntents: [0, 1, 3],
-    outputIntents: [1],
+    inputIntents: [0, 1, 3, 41],
+    outputIntents: [0, 1, 41],
   ),
   _Profile(
     'lcd-display',
@@ -116,8 +116,8 @@ final _profiles = [
     _iccdev('v2RgbMatrixTRC.icc'),
     'RGB ',
     'XYZ ',
-    inputIntents: [0, 1, 3],
-    outputIntents: [1],
+    inputIntents: [0, 1, 3, 41],
+    outputIntents: [0, 1, 41],
   ),
   _Profile(
     'v2-gray-trc',
@@ -241,6 +241,22 @@ final _profiles = [
     inputIntents: [3],
     outputIntents: [3],
   ),
+  _Profile(
+    'v2-lab-space',
+    _golden('v2-lab-space-lut16.icc'),
+    'Lab ',
+    'Lab ',
+    inputIntents: [0, 1],
+    outputIntents: [],
+  ),
+  _Profile(
+    'v2-xyz-space',
+    _golden('v2-xyz-space-lut16.icc'),
+    'XYZ ',
+    'XYZ ',
+    inputIntents: [0, 1],
+    outputIntents: [],
+  ),
 ];
 
 _Profile _p(String name) => _profiles.firstWhere((p) => p.name == name);
@@ -252,7 +268,9 @@ const _intentNames = {
   3: 'absolute',
   20: 'preview-perceptual',
   21: 'preview-relative',
+  23: 'preview-absolute',
   30: 'gamut',
+  33: 'gamut-absolute',
   40: 'perceptual-bpc',
   41: 'relative-bpc',
 };
@@ -363,9 +381,38 @@ final List<GoldenCase> goldenCases = [
     GoldenStep(_golden('v4-abstract-lab.icc'), 0, isInput: true),
     const GoldenStep(_srgb, 1, isInput: false),
   ], 'RGB '),
+  // A v2 abstract lut16, alone and between two profiles.
+  GoldenCase('v2-abstract.lab', [
+    GoldenStep(_golden('v2-abstract-lab-lut16.icc'), 0, isInput: true),
+  ], 'Lab '),
+  GoldenCase('srgb-v4>v2-abstract>srgb-v4.relative', [
+    const GoldenStep(_srgb, 1, isInput: true),
+    GoldenStep(_golden('v2-abstract-lab-lut16.icc'), 0, isInput: true),
+    const GoldenStep(_srgb, 1, isInput: false),
+  ], 'RGB '),
+  // Colour space profiles whose device data are Lab or XYZ, used from the
+  // PCS through a chain (alone, iccDEV uses them from their device side).
+  for (final intent in [0, 1]) ...[
+    _chain(['srgb-v4', 'v2-lab-space'], intent),
+    _chain(['srgb-v4', 'v2-xyz-space'], intent),
+    _chain(['v2-xyz-space', 'srgb-v4'], intent),
+  ],
   GoldenCase('abstract.lab', [
     GoldenStep(_golden('v4-abstract-lab.icc'), 0, isInput: true),
   ], 'Lab '),
+  // An abstract profile with XYZ values takes and gives PCS XYZ: alone,
+  // first and last in a chain.
+  GoldenCase('v2-abstract.xyz', [
+    GoldenStep(_golden('v2-abstract-xyz-lut16.icc'), 0, isInput: true),
+  ], 'XYZ '),
+  GoldenCase('v2-abstract-xyz>srgb-v4.relative', [
+    GoldenStep(_golden('v2-abstract-xyz-lut16.icc'), 0, isInput: true),
+    const GoldenStep(_srgb, 1, isInput: false),
+  ], 'XYZ '),
+  GoldenCase('srgb-v4>v2-abstract-xyz.relative', [
+    const GoldenStep(_srgb, 1, isInput: true),
+    GoldenStep(_golden('v2-abstract-xyz-lut16.icc'), 0, isInput: true),
+  ], 'RGB '),
 
   // Device links: alone, and after an output profile.
   GoldenCase('link-cmyk-cmyk', [
@@ -409,6 +456,26 @@ final List<GoldenCase> goldenCases = [
   GoldenCase('srgb-v4>v4-cmyk-mab.gamut', [
     const GoldenStep(_srgb, 1, isInput: true),
     GoldenStep(_golden('v4-cmyk-mab.icc'), 30, isInput: true),
+  ], 'RGB '),
+  // Absolute colorimetric preview and gamut: the paper white of the
+  // printer profile is not D50, so the PCS is scaled before and after.
+  GoldenCase('srgb-v4>v4-cmyk-mab.preview-absolute>srgb-v4.relative', [
+    const GoldenStep(_srgb, 1, isInput: true),
+    GoldenStep(_golden('v4-cmyk-mab.icc'), 23, isInput: false),
+    const GoldenStep(_srgb, 1, isInput: false),
+  ], 'RGB '),
+  GoldenCase('v4-cmyk-mab.preview-absolute', [
+    GoldenStep(_golden('v4-cmyk-mab.icc'), 23, isInput: false),
+  ], 'Lab '),
+  GoldenCase('v4-cmyk-mab.preview-relative', [
+    GoldenStep(_golden('v4-cmyk-mab.icc'), 21, isInput: false),
+  ], 'Lab '),
+  const GoldenCase('japancolor.gamut-absolute', [
+    GoldenStep(_japan, 33, isInput: true),
+  ], 'Lab '),
+  GoldenCase('srgb-v4>v4-cmyk-mab.gamut-absolute', [
+    const GoldenStep(_srgb, 1, isInput: true),
+    GoldenStep(_golden('v4-cmyk-mab.icc'), 33, isInput: true),
   ], 'RGB '),
   GoldenCase('srgb-v4>v4-cmyk-mab.preview>srgb-v4.relative', [
     const GoldenStep(_srgb, 1, isInput: true),
@@ -501,3 +568,35 @@ final Map<String, List<List<double>>> goldenInputs = {
 const _red = [0.4361, 0.2225, 0.0139];
 const _green = [0.3851, 0.7169, 0.0971];
 const _blue = [0.1431, 0.0606, 0.7141];
+
+const _named = 'test/resources/iccdev/cmm-namedcolor-v4.icc';
+const _matrixTrc = 'test/resources/iccdev/v2RgbMatrixTRC.icc';
+
+/// Golden cases with a named colour profile, whose inputs or outputs are
+/// colour names. Written to expected_named.json.
+const List<GoldenCase> goldenNamedCases = [
+  GoldenCase('named>pcs', [GoldenStep(_named, 1, isInput: true)], 'nmcl'),
+  GoldenCase('named>srgb-v4.relative', [
+    GoldenStep(_named, 1, isInput: true),
+    GoldenStep(_srgb, 1, isInput: false),
+  ], 'nmcl'),
+  GoldenCase('pcs>named', [GoldenStep(_named, 1, isInput: false)], 'Lab '),
+  GoldenCase('srgb-v4>named.relative', [
+    GoldenStep(_srgb, 1, isInput: true),
+    GoldenStep(_named, 1, isInput: false),
+  ], 'RGB '),
+  // To a profile with an XYZ PCS: the named colours have a Lab PCS. The
+  // other way, from an XYZ PCS to the nearest name, iccDEV refuses.
+  GoldenCase('named>v2-rgb-matrix-trc.relative', [
+    GoldenStep(_named, 1, isInput: true),
+    GoldenStep(_matrixTrc, 1, isInput: false),
+  ], 'nmcl'),
+];
+
+/// The colour names of test/resources/iccdev/cmm-namedcolor-v4.icc.
+const goldenNames = [
+  'Violet-Red', 'Red', 'Red-Orange', 'Orange', 'Yellow-Orange', 'Yellow', //
+  'Yellow-Green', 'Green', 'Aquamarine', 'Blue', 'Indigo', 'Magenta',
+  'Turquoise', 'Goldenrod', 'Spring Green', 'Caribbean Green',
+  'Ocean Deep Blue', 'Cerulean', 'Fuchsia', 'Violet',
+];

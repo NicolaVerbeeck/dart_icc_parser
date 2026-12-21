@@ -124,17 +124,36 @@ String? unsupportedReason(GoldenCaseData c) {
   return null;
 }
 
-/// The intent of an iccApplyNamedCmm intent code, without the 40 that asks
-/// for black point compensation.
-ColorProfileRenderingIntent? _intent(int code) => switch (code % 40) {
-  0 => ColorProfileRenderingIntent.perceptual,
-  1 => ColorProfileRenderingIntent.icRelativeColorimetric,
-  2 => ColorProfileRenderingIntent.saturation,
-  3 => ColorProfileRenderingIntent.icAbsoluteColorimetric,
-  _ => null,
-};
+/// The intent of an iccApplyNamedCmm intent code: 0 to 3, plus 20 for
+/// preview, 30 for gamut and 40 for black point compensation.
+ColorProfileRenderingIntent? _intent(int code) {
+  final intent = code >= 20 && code < 50 ? code % 10 : code;
+  return switch (intent) {
+    0 => ColorProfileRenderingIntent.perceptual,
+    1 => ColorProfileRenderingIntent.icRelativeColorimetric,
+    2 => ColorProfileRenderingIntent.saturation,
+    3 => ColorProfileRenderingIntent.icAbsoluteColorimetric,
+    _ => null,
+  };
+}
+
+ColorProfileTransformLutType _lutType(int code) {
+  if (code >= 20 && code < 30) return ColorProfileTransformLutType.preview;
+  if (code >= 30 && code < 40) return ColorProfileTransformLutType.gamut;
+  return ColorProfileTransformLutType.color;
+}
 
 bool _bpc(int code) => code >= 40 && code < 50;
+
+/// Why [runGoldenCaseFromProfiles] cannot run [c], or null if it can: it
+/// only builds colour transforms.
+String? unsupportedFromProfilesReason(GoldenCaseData c) =>
+    unsupportedReason(c) ??
+    (c.steps.any(
+          (s) => _lutType(s.intent) != ColorProfileTransformLutType.color,
+        )
+        ? 'gamut and preview transforms are built one by one'
+        : null);
 
 final _profiles = <String, ColorProfile>{};
 
@@ -160,7 +179,7 @@ List<List<double>> runGoldenCase(GoldenCaseData c, GoldenData data) {
         interpolation: c.interpolation == 'linear'
             ? ColorProfileInterpolation.linear
             : ColorProfileInterpolation.tetrahedral,
-        lutType: ColorProfileTransformLutType.color,
+        lutType: _lutType(step.intent),
         useD2BTags: false,
         blackPointCompensation: _bpc(step.intent),
       ),
