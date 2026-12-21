@@ -194,6 +194,37 @@ void main() {
       );
     });
 
+    test('does not apply to a colour space without a known black', () {
+      // A colour space profile with Lab data: iccDEV's calcSrcBlackPoint
+      // knows the black of RGB, gray and ink spaces only.
+      final identity = [
+        curvIdentityType(),
+        curvIdentityType(),
+        curvIdentityType(),
+      ];
+      final labSpace = _parse(
+        (IccProfileBuilder(deviceClass: 'spac', colorSpace: 'Lab ', pcs: 'Lab ')
+              ..add('wtpt', xyzType([d50]))
+              ..add(
+                'A2B0',
+                lutAToBType(
+                  inputChannels: 3,
+                  outputChannels: 3,
+                  bCurves: identity,
+                ),
+              ))
+            .build(),
+      );
+      expect(
+        () => _create(
+          labSpace,
+          intent: ColorProfileRenderingIntent.icRelativeColorimetric,
+          blackPointCompensation: true,
+        ),
+        throwsA(isA<UnsupportedProfileException>()),
+      );
+    });
+
     test('is skipped for device links in a chain built from profiles', () {
       final cmm = ColorProfileCmm();
       final steps = cmm.buildTransformationsFromProfiles(

@@ -312,6 +312,16 @@ final List<GoldenCase> goldenCases = [
   // Through the lut8 matrix, which also applies to XYZ input only.
   _chain(['v4-rgb-mab-xyz', 'v2-rgb-lut8-xyz'], 1),
   _chain(['v2-rgb-lut8', 'v2-cmyk-lut16'], 1),
+  // Black point compensation with the other kinds of black point: gray,
+  // n-colour and matrix/TRC profiles, and a LUT profile with an XYZ PCS.
+  _chain(['japancolor', 'v2-rgb-matrix-trc'], 41),
+  _chain(['v2-gray-trc', 'srgb-v4'], 41),
+  _chain(['srgb-v4', 'v2-gray-trc-lab'], 41),
+  _chain(['srgb-v4', 'v4-gray-lut'], 40),
+  _chain(['v2-6clr-lut16', 'srgb-v4'], 41),
+  _chain(['srgb-v4', 'v2-6clr-lut16'], 41),
+  _chain(['srgb-v4', 'v2-rgb-lut16-xyz'], 41),
+  _chain(['v2-rgb-lut16-xyz', 'japancolor'], 40),
 
   // An abstract profile between two others is always used as an input.
   GoldenCase('srgb-v4>abstract>srgb-v4.relative', [

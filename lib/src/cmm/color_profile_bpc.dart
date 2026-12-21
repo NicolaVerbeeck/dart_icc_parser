@@ -18,6 +18,26 @@ const _refBlackY = 0.0034731;
 const _refWhite = [0.9642, 1.0, 0.8249];
 const _d50 = [0.9642, 1.0, 0.8249];
 
+/// The colour spaces whose black is every colorant at its maximum.
+const _inkSpaces = {
+  ColorSpaceSignature.icSigCmykData,
+  ColorSpaceSignature.icSigCmyData,
+  ColorSpaceSignature.icSig2colorData,
+  ColorSpaceSignature.icSig3colorData,
+  ColorSpaceSignature.icSig4colorData,
+  ColorSpaceSignature.icSig5colorData,
+  ColorSpaceSignature.icSig6colorData,
+  ColorSpaceSignature.icSig7colorData,
+  ColorSpaceSignature.icSig8colorData,
+  ColorSpaceSignature.icSig9colorData,
+  ColorSpaceSignature.icSig10colorData,
+  ColorSpaceSignature.icSig11colorData,
+  ColorSpaceSignature.icSig12colorData,
+  ColorSpaceSignature.icSig13colorData,
+  ColorSpaceSignature.icSig14colorData,
+  ColorSpaceSignature.icSig15colorData,
+};
+
 /// The PCS scale and offset of black point compensation for [profile] used
 /// in the given direction and intent, as iccDEV's CIccApplyBPC::CalcFactors.
 ///
@@ -146,22 +166,7 @@ class _Bpc {
       device = switch (space) {
         ColorSpaceSignature.icSigRgbData => Float64List(3),
         ColorSpaceSignature.icSigGrayData => Float64List(1),
-        ColorSpaceSignature.icSigCmykData ||
-        ColorSpaceSignature.icSigCmyData ||
-        ColorSpaceSignature.icSig2colorData ||
-        ColorSpaceSignature.icSig3colorData ||
-        ColorSpaceSignature.icSig4colorData ||
-        ColorSpaceSignature.icSig5colorData ||
-        ColorSpaceSignature.icSig6colorData ||
-        ColorSpaceSignature.icSig7colorData ||
-        ColorSpaceSignature.icSig8colorData ||
-        ColorSpaceSignature.icSig9colorData ||
-        ColorSpaceSignature.icSig10colorData ||
-        ColorSpaceSignature.icSig11colorData ||
-        ColorSpaceSignature.icSig12colorData ||
-        ColorSpaceSignature.icSig13colorData ||
-        ColorSpaceSignature.icSig14colorData ||
-        ColorSpaceSignature.icSig15colorData => Float64List(
+        _ when _inkSpaces.contains(space) => Float64List(
           samples,
         )..fillRange(0, samples, 1),
         _ => Float64List(0),
