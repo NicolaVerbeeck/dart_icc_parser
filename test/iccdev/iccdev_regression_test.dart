@@ -7,12 +7,6 @@ import 'dart:typed_data';
 
 import 'package:icc_parser/icc_parser.dart';
 import 'package:icc_parser/src/cmm/color_profile_pcs.dart';
-import 'package:icc_parser/src/types/tag/color_profile_tags.dart';
-import 'package:icc_parser/src/types/tag/curve/color_profile_tag_curve.dart';
-import 'package:icc_parser/src/types/tag/lut/color_profile_tag_lut16.dart';
-import 'package:icc_parser/src/types/tag/lut/color_profile_tag_lut8.dart';
-import 'package:icc_parser/src/types/tag/lut/color_profile_tag_lut_a_to_b.dart';
-import 'package:icc_parser/src/types/tag/lut/color_profile_tag_lut_b_to_a.dart';
 import 'package:test/test.dart';
 
 ColorProfile _load(String path) {
