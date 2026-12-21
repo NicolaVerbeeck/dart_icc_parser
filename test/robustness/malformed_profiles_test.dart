@@ -8,8 +8,9 @@ import 'dart:typed_data';
 import 'package:icc_parser/icc_parser.dart';
 import 'package:test/test.dart';
 
-/// Parses [bytes], reads every tag, and builds and applies a transform in
-/// each direction and intent. Exceptions are expected for broken profiles;
+/// Parses [bytes], reads every tag, checks the profile ID, writes the
+/// profile back, and builds and applies a transform in each direction and
+/// intent. Exceptions are expected for broken profiles;
 /// anything else escapes and fails the test.
 void _exercise(Uint8List bytes) {
   final ColorProfile profile;
@@ -31,6 +32,12 @@ void _exercise(Uint8List bytes) {
     } on Exception {
       // A broken tag.
     }
+  }
+  try {
+    profile.hasValidProfileId;
+    profile.write();
+  } on Exception {
+    // A header or a tag table that cannot be written back.
   }
   for (final isInput in [true, false]) {
     for (final intent in ColorProfileRenderingIntent.values) {

@@ -25,7 +25,11 @@ void main() {
       final destination = MockColorProfileTransform();
 
       when(() => source.isInput).thenReturn(true);
+
+      when(() => source.pcsAtDestination).thenReturn(true);
       when(() => destination.isInput).thenReturn(false);
+
+      when(() => destination.pcsAtSource).thenReturn(!false);
       when(() => source.getDestinationColorSpace())
           .thenReturn(ColorSpaceSignature.icSig10colorData);
 
@@ -35,6 +39,8 @@ void main() {
       final source = MockColorProfileTransform();
       final destination = MockColorProfileTransform();
       when(() => source.isInput).thenReturn(false);
+
+      when(() => source.pcsAtDestination).thenReturn(false);
       expect(
         () => ColorProfilePCSTransform.connect(source, destination),
         throwsA(isA<BadSpaceLinkException>()),
@@ -46,7 +52,11 @@ void main() {
         final source = MockColorProfileTransform();
         final destination = MockColorProfileTransform();
         when(() => source.isInput).thenReturn(true);
+
+        when(() => source.pcsAtDestination).thenReturn(true);
         when(() => destination.isInput).thenReturn(true);
+
+        when(() => destination.pcsAtSource).thenReturn(!true);
         when(() => destination.isAbstract).thenReturn(false);
         expect(
           () => ColorProfilePCSTransform.connect(source, destination),

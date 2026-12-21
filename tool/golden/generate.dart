@@ -110,18 +110,79 @@ Future<void> main(List<String> args) async {
     });
   }
   temp.deleteSync(recursive: true);
+
+  // 4: the named colour cases, whose inputs or outputs are names.
+  final named = <Map<String, Object?>>[];
+  final namedTemp = Directory.systemTemp.createTempSync('icc_golden_named');
+  for (final c in goldenNamedCases) {
+    final data = File('${namedTemp.path}/${c.id}.txt')
+      ..writeAsStringSync(
+        c.inputSpace == 'nmcl'
+            ? "'nmcl' ; Data Format\nicEncodeValue ; Encoding\n\n"
+                  '${goldenNames.map((n) => '{ "$n" }').join('\n')}\n'
+            : _dataFile(c.inputSpace),
+      );
+    final result = await Process.run(apply, [
+      data.path,
+      '3:9',
+      '1',
+      for (final step in c.steps) ...[step.profile, '${step.intent}'],
+    ]);
+    final rows = <Object>[];
+    for (final line in '${result.stdout}'.split('\n')) {
+      if (!line.contains(';') || line.trimLeft().startsWith(';')) continue;
+      final left = line.split(';').first.trim();
+      final name = RegExp(r'^\{ "(.*)" \}$').firstMatch(left);
+      if (name != null) {
+        rows.add(name.group(1)!);
+      } else if (left.isNotEmpty &&
+          !left.startsWith("'") &&
+          !left.startsWith('ic')) {
+        rows.add(left.split(RegExp(r'\s+')).map(double.parse).toList());
+      }
+    }
+    final expectedRows = c.inputSpace == 'nmcl'
+        ? goldenNames.length
+        : goldenInputs[c.inputSpace]!.length;
+    if (result.exitCode != 0 || rows.length != expectedRows) {
+      stdout.writeln(
+        'FAILED ${c.id}: exit ${result.exitCode}, '
+        '${rows.length} rows\n${result.stdout}${result.stderr}',
+      );
+      failed.add(c.id);
+      continue;
+    }
+    named.add({
+      'id': c.id,
+      'steps': [
+        for (final s in c.steps)
+          {'profile': s.profile, 'intent': s.intent, 'isInput': s.isInput},
+      ],
+      'inputSpace': c.inputSpace,
+      'outputs': rows,
+    });
+  }
+  namedTemp.deleteSync(recursive: true);
   if (failed.isNotEmpty) {
     // Keep the expected values as they are: a case missing from them would
     // silently not be tested.
     stderr.writeln(
-      '${failed.length} cases failed, expected.json is not '
+      '${failed.length} cases failed, the expected values are not '
       'written: ${failed.join(', ')}',
     );
     exit(1);
   }
 
-  // 4: the expected values.
+  // 5: the expected values.
   File('$_goldenDir/expected.json').writeAsStringSync(_json(version, cases));
+  File('$_goldenDir/expected_named.json').writeAsStringSync(
+    const JsonEncoder.withIndent('  ').convert({
+      'generator': 'tool/golden/generate.dart',
+      'iccDEV': version,
+      'names': goldenNames,
+      'cases': named,
+    }),
+  );
   stdout.writeln(
     'Wrote ${cases.length} of ${goldenCases.length} cases '
     '(iccDEV $version)',
