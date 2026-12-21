@@ -1,8 +1,6 @@
 import 'dart:typed_data';
 
 import 'package:icc_parser/icc_parser.dart';
-import 'package:icc_parser/src/types/tag/color_profile_tag_type.dart';
-import 'package:icc_parser/src/types/tag/named/color_profile_tag_named_color2.dart';
 import 'package:test/test.dart';
 
 import '../support/icc_profile_builder.dart';
