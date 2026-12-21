@@ -43,17 +43,19 @@ void _exercise(Uint8List bytes) {
     for (final intent in ColorProfileRenderingIntent.values) {
       try {
         final cmm = ColorProfileCmm();
-        final steps = cmm.buildTransformations([
-          ColorProfileTransform.create(
-            profile: profile,
-            isInput: isInput,
-            intent: intent,
-            interpolation: ColorProfileInterpolation.tetrahedral,
-            lutType: ColorProfileTransformLutType.color,
-            useD2BTags: true,
-          ),
-        ]);
-        cmm.apply(steps, Float64List(16)..fillRange(0, 16, 0.5));
+        final transform = ColorProfileTransform.create(
+          profile: profile,
+          isInput: isInput,
+          intent: intent,
+          interpolation: ColorProfileInterpolation.tetrahedral,
+          lutType: ColorProfileTransformLutType.color,
+          useD2BTags: true,
+        );
+        final steps = cmm.buildTransformations([transform]);
+        // A transform that takes PCS values gets three, as a caller gives
+        // them; any other gets more than any colour space has.
+        final values = transform.pcsAtSource ? 3 : 16;
+        cmm.apply(steps, Float64List(values)..fillRange(0, values, 0.5));
       } on Exception {
         // Not usable in this direction or intent.
       }
@@ -77,15 +79,33 @@ void main() {
     }
   });
 
+  const sources = [
+    'test/resources/sRGB_v4_ICC_preference.icc',
+    'test/resources/iccdev/v2CmykLut16.icc',
+    'test/resources/iccdev/v2RgbMatrixTRC.icc',
+    'test/resources/iccdev/para-gamma-2.4.icc',
+    'test/resources/golden/v4-cmyk-mab.icc',
+    'test/resources/golden/v2-rgb-lut16-xyz.icc',
+  ];
+
+  group('Profiles of another class', () {
+    // A profile whose class does not fit its colour spaces, such as a CMYK
+    // profile marked abstract (bytes 12 to 15 of the header).
+    const classes = ['scnr', 'mntr', 'prtr', 'link', 'abst', 'spac', 'nmcl'];
+    for (final source in sources) {
+      test(source.split('/').last, () {
+        final original = File(source).readAsBytesSync();
+        for (final deviceClass in classes) {
+          _exercise(
+            Uint8List.fromList(original)
+              ..setRange(12, 16, deviceClass.codeUnits),
+          );
+        }
+      });
+    }
+  });
+
   group('Mutated profiles', () {
-    const sources = [
-      'test/resources/sRGB_v4_ICC_preference.icc',
-      'test/resources/iccdev/v2CmykLut16.icc',
-      'test/resources/iccdev/v2RgbMatrixTRC.icc',
-      'test/resources/iccdev/para-gamma-2.4.icc',
-      'test/resources/golden/v4-cmyk-mab.icc',
-      'test/resources/golden/v2-rgb-lut16-xyz.icc',
-    ];
     for (final source in sources) {
       test(source.split('/').last, () {
         final original = File(source).readAsBytesSync();

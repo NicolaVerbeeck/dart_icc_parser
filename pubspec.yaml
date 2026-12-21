@@ -1,6 +1,6 @@
 name: icc_parser
 description: Read and write ICC color profiles (v2 and v4) and convert colors with them, in pure Dart. A port of iccDEV, the ICC's reference implementation.
-version: 1.0.0
+version: 1.0.1
 repository: https://github.com/NicolaVerbeeck/dart_icc_parser
 topics: [ icc, color, profile, colorprofile, cmyk ]
 
