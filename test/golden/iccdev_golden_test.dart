@@ -7,79 +7,10 @@ import 'package:test/test.dart';
 
 import 'golden_harness.dart';
 
-const _pcs =
-    'PCS values at the ends of a chain use the internal encoding '
-    '(XYZ scaled by 32768/65535, v2 Lab for lut16, no v2 perceptual '
-    'black point mapping), not v4 Lab and plain XYZ';
-const _gray = 'gray (monochrome TRC) profiles are not supported';
-const _nd = 'LUTs with 1, 2 or 5 and more inputs are not supported';
-const _noClip =
-    'Lab to XYZ clamps below the CIE linear segment, as iccDEV '
-    'did before its #3088';
-const _perceptual =
-    'matrix/TRC transforms get the v2 perceptual black point '
-    'scaling';
-
-/// Cases this library does not match yet, with the expected cause. Each fix
-/// removes its entries.
-const _knownFailures = <String, String>{
-  'japancolor.toPcs.perceptual': _noClip,
-  'japancolor.toPcs.relative': _pcs,
-  'gamma-1.0000000000.toPcs.relative': _pcs,
-  'gamma-1.796875.toPcs.relative': _pcs,
-  'gamma-2.20703125.toPcs.relative': _pcs,
-  'gamma-2.3984375.toPcs.relative': _pcs,
-  'para-gamma-2.4.toPcs.perceptual': _pcs,
-  'para-gamma-2.4.toPcs.relative': _pcs,
-  'lcd-display.toPcs.relative': _pcs,
-  'v2-rgb-matrix-trc.toPcs.perceptual': _pcs,
-  'v2-rgb-matrix-trc.toPcs.relative': _pcs,
-  'v2-gray-trc.toPcs.perceptual': _gray,
-  'v2-gray-trc.toPcs.relative': _gray,
-  'v2-gray-trc-lab.toPcs.perceptual': _gray,
-  'v2-gray-trc-lab.toPcs.relative': _gray,
-  'v2-cmyk-lut16.toPcs.perceptual': _pcs,
-  'v2-cmyk-lut16.toPcs.relative': _pcs,
-  'v4-gray-lut.toPcs.perceptual': _nd,
-  'v4-gray-lut.toPcs.relative': _nd,
-  'v4-gray-trc.toPcs.relative': _gray,
-  'v4-gray-trc-lab.toPcs.relative': _gray,
-  'v2-rgb-lut16-xyz.toPcs.perceptual': _pcs,
-  'v2-rgb-lut8-xyz.toPcs.perceptual': _pcs,
-  'v4-rgb-mab-xyz.toPcs.perceptual': _pcs,
-  'v2-6clr-lut16.toPcs.perceptual': _nd,
-  'v2-6clr-lut16.toPcs.relative': _nd,
-  'japancolor.fromPcs.perceptual': _pcs,
-  'japancolor.fromPcs.relative': _pcs,
-  'gamma-1.0000000000.fromPcs.relative': _pcs,
-  'gamma-1.796875.fromPcs.relative': _pcs,
-  'gamma-2.20703125.fromPcs.relative': _pcs,
-  'gamma-2.3984375.fromPcs.relative': _pcs,
-  'para-gamma-2.4.fromPcs.relative': _pcs,
-  'lcd-display.fromPcs.relative': _pcs,
-  'v2-rgb-matrix-trc.fromPcs.relative': _pcs,
-  'v2-gray-trc.fromPcs.relative': _gray,
-  'v2-gray-trc-lab.fromPcs.relative': _gray,
-  'v2-rgb-lut8.fromPcs.perceptual': _pcs,
-  'v2-cmyk-lut16.fromPcs.perceptual': _pcs,
-  'v2-cmyk-lut16.fromPcs.relative': _pcs,
-  'v4-gray-trc.fromPcs.relative': _gray,
-  'v4-gray-trc-lab.fromPcs.relative': _gray,
-  'v2-rgb-lut16-xyz.fromPcs.perceptual': _pcs,
-  'v2-rgb-lut8-xyz.fromPcs.perceptual': _pcs,
-  'v4-rgb-mab-xyz.fromPcs.perceptual': _pcs,
-  'v2-6clr-lut16.fromPcs.perceptual': _pcs,
-  'v2-6clr-lut16.fromPcs.relative': _pcs,
-  'japancolor.toPcs.perceptual.linear': _noClip,
-  'v2-6clr-lut16.toPcs.perceptual.linear': _nd,
-  'v4-gray-lut.toPcs.perceptual.linear': _nd,
-  'japancolor>srgb-v4.perceptual': _noClip,
-  'para-gamma-2.4>v2-cmyk-lut16.perceptual': _perceptual,
-  'v2-gray-trc>srgb-v4.relative': _gray,
-  'v4-gray-trc>v4-gray-trc-lab.relative': _gray,
-  'japancolor>v2-gray-trc-lab.relative': _gray,
-  'v2-6clr-lut16>srgb-v4.perceptual': _nd,
-};
+/// Cases this library does not match yet, with the expected cause. Cases
+/// that need a feature this library does not have are skipped by
+/// [unsupportedReason] instead.
+const _knownFailures = <String, String>{};
 
 void main() {
   final data = GoldenData.load();
@@ -170,6 +101,20 @@ void main() {
           fail(goldenMismatch(c, data, actual, mismatch));
         }
       }, skip: _knownFailures[c.id] ?? unsupportedReason(c));
+    }
+  });
+
+  group('iccDEV golden values, directions worked out from the profiles', () {
+    for (final c in data.cases) {
+      test(c.id, () {
+        final actual = runGoldenCaseFromProfiles(c, data);
+        final (:error, :row) = goldenError(c, actual);
+        expect(
+          error,
+          lessThanOrEqualTo(goldenTolerance),
+          reason: 'Worst at input row $row',
+        );
+      }, skip: _knownFailures[c.id] ?? unsupportedFromProfilesReason(c));
     }
   });
 }

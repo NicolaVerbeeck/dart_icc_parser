@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:icc_parser/src/error.dart';
 import 'package:icc_parser/src/utils/data_stream.dart';
 import 'package:test/test.dart';
 
@@ -25,6 +26,33 @@ void main() {
       expect(stream.position, 0);
       stream.seek(5);
       expect(stream.position, 5);
+    });
+    test('Test seek to the end and outside the data', () {
+      final stream = DataStream(data: ByteData(10), length: 10, offset: 0);
+      stream.seek(10);
+      expect(stream.position, 10);
+      expect(stream.remaining, 0);
+      expect(() => stream.seek(11), throwsA(isA<IccFormatException>()));
+      expect(() => stream.seek(-1), throwsA(isA<IccFormatException>()));
+      expect(stream.position, 10);
+    });
+    test('Test a range outside the data', () {
+      expect(
+        () => DataStream(data: ByteData(10), length: 11, offset: 0),
+        throwsArgumentError,
+      );
+      expect(
+        () => DataStream(data: ByteData(10), length: 6, offset: 5),
+        throwsArgumentError,
+      );
+      expect(
+        () => DataStream(data: ByteData(10), length: 1, offset: -1),
+        throwsArgumentError,
+      );
+      expect(
+        () => DataStream(data: ByteData(10), length: -1, offset: 0),
+        throwsArgumentError,
+      );
     });
     test('Test readDataTime', () {
       final stream = dataStreamOf(_dateTimeData);

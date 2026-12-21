@@ -68,6 +68,31 @@ class ColorProfileTagLutAToB extends ColorProfileMBB {
     final offsetToCLUT = data.readUnsigned32Number().value;
     final offsetToFirstACurve = data.readUnsigned32Number().value;
 
+    if (inputChannelCount.value < 1 ||
+        inputChannelCount.value > 15 ||
+        outputChannelCount.value < 1 ||
+        outputChannelCount.value > 15) {
+      throw IccFormatException(
+        'A LUT has 1 to 15 inputs and outputs, not '
+        '${inputChannelCount.value} and ${outputChannelCount.value}',
+        offset: start,
+      );
+    }
+    for (final offset in [
+      offsetToFirstBCurve,
+      offsetToMatrix,
+      offsetToFirstMCurve,
+      offsetToCLUT,
+      offsetToFirstACurve,
+    ]) {
+      if (offset != 0 && (offset < 32 || offset >= size)) {
+        throw IccFormatException(
+          'Element offset $offset lies outside the $size bytes of the tag',
+          offset: start,
+        );
+      }
+    }
+
     List<ColorProfileCurve>? bCurves;
     List<ColorProfileCurve>? mCurves;
     List<ColorProfileCurve>? aCurves;
