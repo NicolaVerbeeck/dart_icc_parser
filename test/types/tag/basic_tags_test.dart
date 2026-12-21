@@ -86,16 +86,22 @@ void main() {
     });
 
     // An mluc tag whose records all point into one text of [textBytes]
-    // bytes: record i at [offsetStep] * i bytes into it.
-    Uint8List mlucSharingText(int records, int textBytes, int offsetStep) {
+    // bytes: record i at [offsetStep] * i bytes into it, in the language
+    // [languages] gives it (English by default).
+    Uint8List mlucSharingText(
+      int records,
+      int textBytes,
+      int offsetStep, {
+      List<String> languages = const [],
+    }) {
       final w = _header('mluc')
         ..u32(records)
         ..u32(12);
       final textStart = 16 + records * 12;
       for (var i = 0; i < records; ++i) {
+        final language = i < languages.length ? languages[i] : 'enUS';
         w
-          ..u16(0x656E) // en
-          ..u16(0x5553) // US
+          ..signature(language)
           ..u32(textBytes - offsetStep * i)
           ..u32(textStart + offsetStep * i);
       }
@@ -112,19 +118,30 @@ void main() {
       expect(identical(tag.texts.first.text, tag.texts.last.text), isTrue);
     });
 
-    test('mluc texts that overlap past the size of the tag are refused', () {
-      // Each record would decode most of the text again: 100 records of
-      // 2000 bytes or less, about 190000 bytes from a tag of 3216.
+    test('mluc texts that end the same way are read', () {
+      // 1000 and 998 bytes in a tag of 1040: the English text is the end of
+      // the German one.
+      final tag = _tag(
+        mlucSharingText(2, 1000, 2, languages: ['deDE', 'enUS']),
+      ) as ColorProfileMultiLocalizedUnicodeTag;
+      expect(tag.textFor(language: 'de'), hasLength(500));
+      expect(tag.textFor(), hasLength(499));
+    });
+
+    test('mluc texts that overlap past 1 MiB are refused', () {
+      // Each record would decode most of the text again: 600 records of
+      // 4000 bytes or less, about 2 MB from a tag of 11216 bytes.
       expect(
-        () => _tag(mlucSharingText(100, 2000, 2)),
+        () => _tag(mlucSharingText(600, 4000, 2)),
         throwsA(isA<IccFormatException>()),
       );
-      // Texts that overlap but fit in the tag together are read: 2000 and
-      // 40 bytes in a tag of 2040.
-      final tag = _tag(
-        mlucSharingText(2, 2000, 1960),
-      ) as ColorProfileMultiLocalizedUnicodeTag;
-      expect(tag.texts.last.text, hasLength(20));
+      // 100 such records, about 190000 bytes, are read.
+      expect(
+        (_tag(
+          mlucSharingText(100, 2000, 2),
+        ) as ColorProfileMultiLocalizedUnicodeTag).texts,
+        hasLength(100),
+      );
     });
 
     test('sig', () {

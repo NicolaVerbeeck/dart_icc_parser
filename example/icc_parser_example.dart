@@ -3,42 +3,52 @@ import 'dart:typed_data';
 
 import 'package:icc_parser/icc_parser.dart';
 
-/// Converts a few CMYK colours through a chain of profiles and back, for
-/// example a CMYK profile followed by an RGB profile.
+/// Converts a few CMYK colours with a CMYK profile to the colour space of a
+/// second device profile, such as an RGB profile, and back.
 void main(List<String> args) {
-  if (args.length < 2) {
-    print('Usage: dart icc_parser_example.dart <cmyk_icc_file> <icc_file> ...');
+  if (args.length != 2) {
+    print('Usage: dart icc_parser_example.dart <cmyk_icc_file> <icc_file>');
     exit(64);
   }
-  final profiles = [for (final path in args) _load(path)];
+  final cmyk = _load(args[0]);
+  final device = _load(args[1]);
+  if (cmyk.header.resolvedColorSpace != ColorSpaceSignature.icSigCmykData) {
+    print('${args[0]} is not a CMYK profile');
+    exit(64);
+  }
+  // Both profiles are used in both directions, which device links,
+  // abstract and named colour profiles are not.
+  if (const [
+    DeviceClass.link,
+    DeviceClass.abstract,
+    DeviceClass.namedColor,
+  ].contains(device.header.resolvedDeviceClass)) {
+    print('${args[1]} is not a device profile');
+    exit(64);
+  }
   final cmm = ColorProfileCmm();
 
-  // The first profile converts CMYK to the PCS, the next one from the PCS,
-  // and so on.
+  // The CMYK profile converts CMYK to the PCS, the other one from the PCS
+  // to its colour space; and the other way round on the way back.
   final forward = cmm.buildTransformationsFromProfiles(
-    profiles,
+    [cmyk, device],
     intent: ColorProfileRenderingIntent.icRelativeColorimetric,
     useD2BTags: true,
   );
-  // Back through the same profiles in reverse order. With an odd number of
-  // profiles the forward chain ends in the PCS, so the way back starts from
-  // it. (This counting holds for chains without abstract profiles and device
-  // links, which do not alternate direction.)
   final backward = cmm.buildTransformationsFromProfiles(
-    profiles.reversed.toList(),
+    [device, cmyk],
     intent: ColorProfileRenderingIntent.icRelativeColorimetric,
     useD2BTags: true,
-    sourceIsPcs: profiles.length.isOdd,
   );
 
-  for (final cmyk in [
+  for (final color in [
     [0.16, 0.32, 1.0, 0.61],
     [0.2, 0.63, 0.45, 0.06],
     [0.0, 0.0, 0.0, 1.0],
   ]) {
-    final converted = cmm.apply(forward, Float64List.fromList(cmyk));
+    final converted = cmm.apply(forward, Float64List.fromList(color));
     final back = cmm.apply(backward, converted);
-    print('$cmyk -> ${_eightBit(converted)} -> ${_rounded(back)}');
+    print('$color -> ${_eightBit(converted)} -> ${_rounded(back)}');
   }
 }
 

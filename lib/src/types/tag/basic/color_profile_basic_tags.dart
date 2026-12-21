@@ -117,6 +117,10 @@ final class ColorProfileTextDescriptionTag implements ColorProfileTag {
   }
 }
 
+/// The bytes the texts of an mluc tag smaller than this may add up to; see
+/// [ColorProfileMultiLocalizedUnicodeTag.fromBytes].
+const _maxMlucOverlap = 1 << 20;
+
 /// One text of a [ColorProfileMultiLocalizedUnicodeTag].
 @immutable
 final class ColorProfileLocalizedText {
@@ -194,11 +198,14 @@ final class ColorProfileMultiLocalizedUnicodeTag implements ColorProfileTag {
         }(),
     ];
     final texts = <ColorProfileLocalizedText>[];
-    // Records may share a text, which is decoded once. Texts that overlap
-    // without being the same could still decode many times the bytes of the
-    // tag, so together the distinct texts may not be longer than the tag.
+    // Records may share a text, which is decoded once. Texts may also
+    // overlap, such as one that ends another, as iccDEV allows; but records
+    // that each take most of a large tag would decode many times its bytes.
+    // So together the distinct texts may be as long as the tag, or 1 MiB for
+    // a smaller tag.
     final decoded = <(int, int), String>{};
-    var budget = size;
+    final limit = size > _maxMlucOverlap ? size : _maxMlucOverlap;
+    var budget = limit;
     for (final (language, country, length, offset) in records) {
       if (offset + length > size) {
         throw IccFormatException(
@@ -212,8 +219,8 @@ final class ColorProfileMultiLocalizedUnicodeTag implements ColorProfileTag {
         budget -= length;
         if (budget < 0) {
           throw IccFormatException(
-            'The mluc texts overlap: together they are longer than the '
-            '$size bytes of the tag',
+            'The mluc texts overlap: together they are longer than '
+            '$limit bytes',
             offset: start,
           );
         }
