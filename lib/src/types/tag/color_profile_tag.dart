@@ -1,3 +1,4 @@
+import 'package:icc_parser/src/types/tag/basic/color_profile_basic_tags.dart';
 import 'package:icc_parser/src/types/tag/color_profile_tag_type.dart';
 import 'package:icc_parser/src/types/tag/color_profile_unknown_tag.dart';
 import 'package:icc_parser/src/types/tag/curve/color_profile_curve.dart';
@@ -33,6 +34,29 @@ abstract interface class ColorProfileTag {
         return ColorProfileXYZTag.fromBytes(stream, size: size);
       case ColorProfileTagType.icSigNamedColor2Type:
         return ColorProfileTagNamedColor2.fromBytes(stream);
+      case ColorProfileTagType.icSigS15Fixed16ArrayType:
+        return ColorProfileS15Fixed16ArrayTag.fromBytes(stream, size: size);
+      case ColorProfileTagType.icSigTextType:
+        return ColorProfileTextTag.fromBytes(stream, size: size);
+      case ColorProfileTagType.icSigTextDescriptionType:
+        return ColorProfileTextDescriptionTag.fromBytes(stream, size: size);
+      case ColorProfileTagType.icSigMultiLocalizedUnicodeType:
+        return ColorProfileMultiLocalizedUnicodeTag.fromBytes(
+          stream,
+          size: size,
+        );
+      case ColorProfileTagType.icSigSignatureType:
+        return ColorProfileSignatureTag.fromBytes(stream);
+      case ColorProfileTagType.icSigDateTimeType:
+        return ColorProfileDateTimeTag.fromBytes(stream);
+      case ColorProfileTagType.icSigMeasurementType:
+        return ColorProfileMeasurementTag.fromBytes(stream);
+      case ColorProfileTagType.icSigViewingConditionsType:
+        return ColorProfileViewingConditionsTag.fromBytes(stream);
+      case ColorProfileTagType.icSigChromaticityType:
+        return ColorProfileChromaticityTag.fromBytes(stream);
+      case ColorProfileTagType.icSigColorantTableType:
+        return ColorProfileColorantTableTag.fromBytes(stream);
       //ignore: no_default_cases
       default:
         // Keep the bytes of types this library does not parse.

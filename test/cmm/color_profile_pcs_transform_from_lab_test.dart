@@ -52,7 +52,11 @@ void _testTargetLab() {
 
       when(() => source.adjustsPcsOut).thenReturn(true);
       when(() => source.pcsScale).thenReturn(Float64List.fromList([1, 2, 3]));
+      when(() => source.outPcsScale)
+          .thenReturn(Float64List.fromList([1, 2, 3]));
       when(() => source.pcsOffset).thenReturn(Float64List.fromList([4, 5, 6]));
+      when(() => source.outPcsOffset)
+          .thenReturn(Float64List.fromList([4, 5, 6]));
     });
 
     group('Destination lab', () {
@@ -209,7 +213,11 @@ void _testTargetXYZ() {
 
       when(() => source.adjustsPcsOut).thenReturn(true);
       when(() => source.pcsScale).thenReturn(Float64List.fromList([1, 2, 3]));
+      when(() => source.outPcsScale)
+          .thenReturn(Float64List.fromList([1, 2, 3]));
       when(() => source.pcsOffset).thenReturn(Float64List.fromList([4, 5, 6]));
+      when(() => source.outPcsOffset)
+          .thenReturn(Float64List.fromList([4, 5, 6]));
     });
 
     group('Destination xyz', () {
