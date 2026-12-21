@@ -33,13 +33,17 @@ ColorProfileTransform _create(
 
 /// A matrix/TRC profile with an identity matrix in D50 terms and the given
 /// media white point.
-ColorProfile _display(List<double>? mediaWhite) {
+ColorProfile _display(
+  List<double>? mediaWhite, {
+  List<double> illuminant = d50,
+}) {
   final builder =
       IccProfileBuilder(
           deviceClass: 'mntr',
           colorSpace: 'RGB ',
           pcs: 'XYZ ',
           version: 0x02400000,
+          illuminant: illuminant,
         )
         ..add(
           'rXYZ',
@@ -121,17 +125,59 @@ void main() {
         ),
         [0.4, 0.5, 0.6],
       );
-      expect(absolute, relative);
+      // D50 as a profile stores it (s15Fixed16) is not exactly the 0.9642
+      // and 0.8249 of the PCS white: iccDEV scales by their ratio, which is
+      // 1 to within 1e-5.
+      for (var i = 0; i < 3; ++i) {
+        expect(absolute[i], closeTo(relative[i], 1e-5));
+      }
     });
 
-    test('needs a media white point', () {
-      expect(
-        () => _create(
-          _display(null),
-          intent: ColorProfileRenderingIntent.icAbsoluteColorimetric,
-        ),
-        throwsA(isA<MissingTagException>()),
-      );
+    test('uses the header illuminant without a media white point', () {
+      // As iccDEV's getMediaWhiteXYZ: the intent is then the same as
+      // relative colorimetric.
+      final profile = _display(null);
+      for (final isInput in [true, false]) {
+        final absolute = _apply(
+          _create(
+            profile,
+            intent: ColorProfileRenderingIntent.icAbsoluteColorimetric,
+            isInput: isInput,
+          ),
+          [0.4, 0.5, 0.6],
+        );
+        final relative = _apply(
+          _create(
+            profile,
+            intent: ColorProfileRenderingIntent.icRelativeColorimetric,
+            isInput: isInput,
+          ),
+          [0.4, 0.5, 0.6],
+        );
+        for (var i = 0; i < 3; ++i) {
+          expect(absolute[i], closeTo(relative[i], 1e-5));
+        }
+      }
+    });
+
+    test('scales from D50 whatever the header illuminant', () {
+      // The PCS white of a v2 or v4 profile is D50: a header that says
+      // otherwise, or says nothing, does not change the scale.
+      for (final illuminant in [
+        [0.9505, 1.0, 1.089],
+        [0.0, 0.0, 0.0],
+      ]) {
+        final xyz = _apply(
+          _create(
+            _display([0.9, 0.95, 0.75], illuminant: illuminant),
+            intent: ColorProfileRenderingIntent.icAbsoluteColorimetric,
+          ),
+          [1, 1, 1],
+        );
+        expect(xyz[0], closeTo(0.9, 1e-4), reason: '$illuminant');
+        expect(xyz[1], closeTo(0.95, 1e-4), reason: '$illuminant');
+        expect(xyz[2], closeTo(0.75, 1e-4), reason: '$illuminant');
+      }
     });
   });
 

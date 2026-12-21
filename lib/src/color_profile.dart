@@ -59,8 +59,21 @@ class ColorProfile {
   /// 'acsp', the signature at byte 36 of every ICC profile.
   static const _profileSignature = 0x61637370;
 
-  /// Gets the XYZ values of the profile's illuminant.
+  /// D50 (0.9642, 1, 0.8249) as profiles encode it in their header.
+  static const _d50 = [
+    Signed15Fixed16Number(integerPart: 0, fractionalPart: 0xF6D6),
+    Signed15Fixed16Number(integerPart: 1, fractionalPart: 0),
+    Signed15Fixed16Number(integerPart: 0, fractionalPart: 0xD32D),
+  ];
+
+  /// Gets the XYZ values of the illuminant of the PCS.
+  ///
+  /// This is D50 for profiles below version 5, whatever their header says,
+  /// as in iccDEV's CIccProfile::getNormIlluminantXYZ: a header illuminant
+  /// that is not D50 does not change the conversion. From version 5 it is
+  /// the header illuminant.
   List<Signed15Fixed16Number> getNormIlluminantXYZ() {
+    if (header.version.value < 0x05000000) return _d50;
     return [header.illuminant.x, header.illuminant.y, header.illuminant.z];
   }
 

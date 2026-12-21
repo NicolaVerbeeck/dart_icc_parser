@@ -541,21 +541,31 @@ abstract class ColorProfileTransform {
     return (adjustPCS: adjustPCS, pcsScale: pcsScale, pcsOffset: pcsOffset);
   }
 
+  /// The PCS white of profiles below version 5, as iccDEV's icD50XYZ.
+  static const _d50 = [0.9642, 1.0, 0.8249];
+
   /// The PCS scale of absolute colorimetric intent, as in iccDEV's
-  /// CIccXform::Begin: from the PCS white (the header illuminant) to the
-  /// media white point of the profile, or back for an output transform.
-  /// Null when the two are the same, which they are in v4 display profiles.
+  /// CIccXform::Begin: from the PCS white to the media white point of the
+  /// profile, or back for an output transform.
+  ///
+  /// The PCS white is D50 for profiles below version 5, whatever their
+  /// header says, and the header illuminant from version 5
+  /// (CIccProfile::getNormIlluminantXYZ). A profile without a media white
+  /// point tag uses its header illuminant instead (getMediaWhiteXYZ), which
+  /// makes the intent the same as relative colorimetric.
   static Float64List? _absoluteScale(
     ColorProfile profile, {
     required bool isInput,
   }) {
     final tag = profile.findTag(ICCColorProfileTag.icSigMediaWhitePointTag);
-    if (tag is! ColorProfileXYZTag || tag.xyz.isEmpty) {
-      throw MissingTagException(ICCColorProfileTag.icSigMediaWhitePointTag);
-    }
-    final media = [tag.xyz[0].x.value, tag.xyz[0].y.value, tag.xyz[0].z.value];
     final illuminant = profile.header.illuminant;
-    final white = [illuminant.x.value, illuminant.y.value, illuminant.z.value];
+    final mediaWhite = tag is ColorProfileXYZTag && tag.xyz.isNotEmpty
+        ? tag.xyz[0]
+        : illuminant;
+    final media = [mediaWhite.x.value, mediaWhite.y.value, mediaWhite.z.value];
+    final white = profile.header.version.value < 0x05000000
+        ? _d50
+        : [illuminant.x.value, illuminant.y.value, illuminant.z.value];
     if (media[0] == white[0] && media[1] == white[1] && media[2] == white[2]) {
       return null;
     }

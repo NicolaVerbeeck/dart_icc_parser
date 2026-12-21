@@ -215,6 +215,32 @@ final _profiles = [
     inputIntents: [0, 1],
     outputIntents: [0, 1],
   ),
+  // Profiles that are not as they should be: a header illuminant other than
+  // D50, and no media white point tag.
+  _Profile(
+    'v2-rgb-d65-header-xyz',
+    _golden('v2-rgb-lut16-xyz-d65-header.icc'),
+    'RGB ',
+    'XYZ ',
+    inputIntents: [1, 3],
+    outputIntents: [1, 3],
+  ),
+  _Profile(
+    'v2-rgb-d65-header-lab',
+    _golden('v2-rgb-lut16-lab-d65-header.icc'),
+    'RGB ',
+    'Lab ',
+    inputIntents: [1, 3],
+    outputIntents: [1, 3],
+  ),
+  _Profile(
+    'v2-rgb-no-wtpt',
+    _golden('v2-rgb-matrix-trc-no-wtpt.icc'),
+    'RGB ',
+    'XYZ ',
+    inputIntents: [3],
+    outputIntents: [3],
+  ),
 ];
 
 _Profile _p(String name) => _profiles.firstWhere((p) => p.name == name);
@@ -312,6 +338,14 @@ final List<GoldenCase> goldenCases = [
   // Through the lut8 matrix, which also applies to XYZ input only.
   _chain(['v4-rgb-mab-xyz', 'v2-rgb-lut8-xyz'], 1),
   _chain(['v2-rgb-lut8', 'v2-cmyk-lut16'], 1),
+  // A header illuminant other than D50 changes nothing below version 5:
+  // through the Lab to XYZ and v2 to v4 Lab conversions of the PCS.
+  for (final intent in [1, 3]) ...[
+    _chain(['v2-rgb-d65-header-lab', 'srgb-v4'], intent),
+    _chain(['v2-rgb-d65-header-lab', 'v2-rgb-matrix-trc'], intent),
+    _chain(['srgb-v4', 'v2-rgb-d65-header-xyz'], intent),
+    _chain(['v2-rgb-no-wtpt', 'srgb-v4'], intent),
+  ],
   // Black point compensation with the other kinds of black point: gray,
   // n-colour and matrix/TRC profiles, and a LUT profile with an XYZ PCS.
   _chain(['japancolor', 'v2-rgb-matrix-trc'], 41),
