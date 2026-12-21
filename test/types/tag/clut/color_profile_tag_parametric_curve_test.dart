@@ -101,6 +101,27 @@ void main() {
         expect(curve.apply(0.3), 0.3);
       });
 
+      test('a tag shorter than its header throws', () {
+        // An unknown function type used to get a negative parameter count.
+        final bytes =
+            (ByteWriter()
+                  ..signature('para')
+                  ..u32(0)
+                  ..u16(9)
+                  ..u16(0)
+                  ..s15f16(1))
+                .takeBytes();
+
+        for (final size in [0, 4, 8, 11]) {
+          expect(
+            () => _parse(bytes, size: size),
+            throwsA(isA<IccFormatException>()),
+            reason: 'size $size',
+          );
+        }
+        expect(_parse(bytes, size: 12).numberOfParameters, 0);
+      });
+
       test('a known function type whose parameters do not fit throws', () {
         final bytes = paraType(4, [2.4, 1, 0, 1, 0.5, 0, 0]);
 

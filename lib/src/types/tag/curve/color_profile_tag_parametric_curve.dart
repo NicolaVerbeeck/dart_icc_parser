@@ -36,12 +36,18 @@ final class ColorProfileTagParametricCurve extends ColorProfileCurve {
       );
     }
 
+    // 12 is the size of the header, 4 the size of each parameter.
+    if (size < 12) {
+      throw IccFormatException(
+        'A parametric curve has at least 12 bytes, not $size',
+        offset: data.position,
+      );
+    }
     data.skip(4);
     final functionType = data.readUnsigned16Number().value;
     data.skip(2);
 
-    // 12 is the size of the header, 4 the size of each parameter. Unknown
-    // function types take every parameter that fits, as iccDEV does.
+    // Unknown function types take every parameter that fits, as iccDEV does.
     final fallBack = (size - 12) ~/ 4;
 
     final numberOfParameters = _numberOfParametersForFunction(
