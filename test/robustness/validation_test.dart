@@ -100,6 +100,41 @@ void main() {
       );
     });
 
+    test('keeps parsed tags up to the size of the profile', () {
+      Uint8List profile() =>
+          (IccProfileBuilder(
+                  deviceClass: 'mntr',
+                  colorSpace: 'RGB ',
+                  pcs: 'XYZ ',
+                )
+                ..add('rTRC', curvSampled(1000, (x) => x))
+                ..share('gTRC', 'rTRC')
+                ..share('bTRC', 'rTRC')
+                ..add('zzzz', Uint8List(64)))
+              .build();
+      ColorProfileTag? tag(ColorProfile p, ICCColorProfileTag t) =>
+          p.findTag(t);
+      const r = ICCColorProfileTag.icSigRedTRCTag;
+      const g = ICCColorProfileTag.icSigGreenTRCTag;
+
+      // Tags that share their data share the parsed tag.
+      final shared = _parse(profile());
+      expect(identical(tag(shared, r), tag(shared, g)), isTrue);
+
+      // A gTRC 4 bytes longer than rTRC overlaps it: both would keep the
+      // 1000 entry curve, more than the 2256 bytes of the profile, so gTRC
+      // is parsed on every call.
+      final bytes = profile();
+      ByteData.sublistView(bytes).setUint32(132 + 12 + 8, 2012 + 4);
+      final overlapping = _parse(bytes);
+      expect(identical(tag(overlapping, r), tag(overlapping, r)), isTrue);
+      expect(identical(tag(overlapping, g), tag(overlapping, g)), isFalse);
+      expect(
+        (tag(overlapping, g)! as ColorProfileTagCurve).curve,
+        (tag(overlapping, r)! as ColorProfileTagCurve).curve,
+      );
+    });
+
     test('keeps tags of unknown types as bytes', () {
       final builder =
           IccProfileBuilder(
@@ -271,6 +306,41 @@ void main() {
         Float64List.fromList([0.25, 0.5, 0.75]),
       );
       expect(result, hasLength(3));
+    });
+
+    test('reject a PCS connection that is not Lab or XYZ', () {
+      // A gray PCS: the LUT has the one output it needs, but there is no
+      // conversion from it to the Lab PCS of the next profile.
+      final gray = _parse(
+        (IccProfileBuilder(deviceClass: 'scnr', colorSpace: 'RGB ', pcs: 'GRAY')
+              ..add('wtpt', xyzType([d50]))
+              ..add(
+                'A2B0',
+                lut16Type(clut: Clut.sample([2, 2, 2], 1, (v) => [v[0]])),
+              ))
+            .build(),
+      );
+      final lab = _parse(
+        (IccProfileBuilder(deviceClass: 'scnr', colorSpace: 'RGB ', pcs: 'Lab ')
+              ..add('wtpt', xyzType([d50]))
+              ..add(
+                'A2B0',
+                lut16Type(clut: Clut.sample([2, 2, 2], 3, (v) => v)),
+              )
+              ..add(
+                'B2A0',
+                lut16Type(clut: Clut.sample([2, 2, 2], 3, (v) => v)),
+              ))
+            .build(),
+      );
+      final cmm = ColorProfileCmm();
+      expect(
+        () => cmm.buildTransformations([
+          _create(gray),
+          _create(lab, isInput: false),
+        ]),
+        throwsA(isA<BadSpaceLinkException>()),
+      );
     });
 
     test('reject an empty list of transforms or steps', () {

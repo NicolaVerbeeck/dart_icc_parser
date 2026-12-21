@@ -100,7 +100,10 @@ class ColorProfile {
   ///
   /// A tag is parsed once: every call, and every transform built from this
   /// profile, gets the same object. Do not change the lists it holds; they
-  /// would no longer match the profile's data, which [write] copies.
+  /// would no longer match the profile's data, which [write] copies. (Tags
+  /// whose data overlaps that of other tags, without being the same, are
+  /// kept only while the tags kept cover no more bytes than the profile has;
+  /// past that they are parsed on every call.)
   ColorProfileTag? findTag(ICCColorProfileTag tag) =>
       findTagBySignature(tag.code);
 
@@ -113,12 +116,25 @@ class ColorProfile {
     );
     if (entry == null) return null;
     // Tags are parsed once; tags that share their data share the result.
-    final cache = _tagCache[this] ??= {};
+    final cache = _tagCache[this] ??= _TagCache();
     final key = (entry.offset.value, entry.elementSize.value);
-    return cache[key] ??= entry.read(stream);
+    final cached = cache.tags[key];
+    if (cached != null) return cached;
+    final tag = entry.read(stream);
+    // Tags whose data overlaps without being the same are parsed once each:
+    // many of them over one large tag would keep many times the profile's
+    // size. So the tags kept may cover as many bytes as the profile has;
+    // past that, a tag is parsed again on every call.
+    final size = entry.elementSize.value;
+    if (cache.bytes + size <= stream.length) {
+      cache
+        ..bytes += size
+        ..tags[key] = tag;
+    }
+    return tag;
   }
 
-  static final _tagCache = Expando<Map<(int, int), ColorProfileTag>>();
+  static final _tagCache = Expando<_TagCache>();
 
   /// The signatures of the profile's tags, in the order of its tag table.
   List<int> get tagSignatures => [
@@ -245,4 +261,11 @@ class ColorProfile {
     }
     return true;
   }
+}
+
+/// The parsed tags of a [ColorProfile], by offset and size, and the bytes
+/// they cover.
+class _TagCache {
+  final tags = <(int, int), ColorProfileTag>{};
+  int bytes = 0;
 }

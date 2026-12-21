@@ -12,18 +12,20 @@ void main(List<String> args) {
   }
   final cmyk = _load(args[0]);
   final device = _load(args[1]);
-  if (cmyk.header.resolvedColorSpace != ColorSpaceSignature.icSigCmykData) {
-    print('${args[0]} is not a CMYK profile');
-    exit(64);
-  }
   // Both profiles are used in both directions, which device links,
   // abstract and named colour profiles are not.
-  if (const [
-    DeviceClass.link,
-    DeviceClass.abstract,
-    DeviceClass.namedColor,
-  ].contains(device.header.resolvedDeviceClass)) {
-    print('${args[1]} is not a device profile');
+  for (final (path, profile) in [(args[0], cmyk), (args[1], device)]) {
+    if (const [
+      DeviceClass.link,
+      DeviceClass.abstract,
+      DeviceClass.namedColor,
+    ].contains(profile.header.resolvedDeviceClass)) {
+      print('$path is not a device profile');
+      exit(64);
+    }
+  }
+  if (cmyk.header.resolvedColorSpace != ColorSpaceSignature.icSigCmykData) {
+    print('${args[0]} is not a CMYK profile');
     exit(64);
   }
   final cmm = ColorProfileCmm();

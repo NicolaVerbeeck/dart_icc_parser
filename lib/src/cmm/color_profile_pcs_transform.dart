@@ -33,6 +33,12 @@ class ColorProfilePCSTransform extends ColorProfileTransform {
     }
 
     final sourceSpace = source.getDestinationColorSpace();
+    // Only Lab and XYZ convert into each other; a profile whose PCS is
+    // anything else, such as gray, does not connect, as in iccDEV.
+    if (!isSpaceColorimetricPCS(sourceSpace) ||
+        !isSpaceColorimetricPCS(destination.getSourceColorSpace())) {
+      throw const BadSpaceLinkException();
+    }
 
     var steps = <ColorProfilePcsStep>[];
     switch (sourceSpace) {

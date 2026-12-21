@@ -20,7 +20,7 @@ class MockColorProfileTransformationStep extends Mock
 
 void main() {
   group('ColorProfilePcsTransform', () {
-    test('Null transform for unsupported pcs transforms', () {
+    test('it throws bad space link for a PCS other than Lab or XYZ', () {
       final source = MockColorProfileTransform();
       final destination = MockColorProfileTransform();
 
@@ -33,7 +33,10 @@ void main() {
       when(() => source.getDestinationColorSpace())
           .thenReturn(ColorSpaceSignature.icSig10colorData);
 
-      expect(ColorProfilePCSTransform.connect(source, destination), isNull);
+      expect(
+        () => ColorProfilePCSTransform.connect(source, destination),
+        throwsA(isA<BadSpaceLinkException>()),
+      );
     });
     test('it throws bad space link when source is not input', () {
       final source = MockColorProfileTransform();
