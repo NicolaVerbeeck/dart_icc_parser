@@ -1,5 +1,5 @@
 import 'package:collection/collection.dart';
-import 'package:icc_parser/src/cmm/enums.dart';
+import 'package:icc_parser/src/types/color_profile_enums.dart';
 import 'package:icc_parser/src/types/color_profile_primitives.dart';
 
 /// All defined ICC color profile tags in V 4.4.

@@ -6,6 +6,7 @@ import 'package:icc_parser/src/cmm/color_profile_cmm.dart';
 import 'package:icc_parser/src/cmm/color_profile_transform.dart';
 import 'package:icc_parser/src/cmm/enums.dart';
 import 'package:icc_parser/src/color_profile.dart';
+import 'package:icc_parser/src/types/color_profile_enums.dart';
 import 'package:icc_parser/src/utils/data_stream.dart';
 import 'package:test/test.dart';
 

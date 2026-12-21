@@ -66,6 +66,9 @@ class ColorProfileHeader {
   ColorSpaceSignature get resolvedColorSpace =>
       resolveColorSpaceSignature(colorSpace);
 
+  /// Resolved profile connection space
+  ColorSpaceSignature get resolvedPcs => resolveColorSpaceSignature(pcs);
+
   /// Resolved platform
   PlatformSignature get resolvedPlatform => resolvePlatform(platform);
 
@@ -218,6 +221,7 @@ ColorSpaceSignature resolveColorSpaceSignature(Unsigned32Number colorSpace) {
   final rawValue = colorSpace.value;
   return ColorSpaceSignature.values.firstWhere(
     (element) => element.code == rawValue,
+    orElse: () => ColorSpaceSignature.unknown,
   );
 }
 
@@ -333,7 +337,13 @@ enum ColorSpaceSignature {
   icSigNChannelData(0x6e630000, -1),
 
   /// "mc0000"
-  icSigSrcMCSChannelData(0x6d630000, -1);
+  icSigSrcMCSChannelData(0x6d630000, -1),
+
+  /// 'gamt': the output of a gamut transform, one value per colour.
+  icSigGamutData(0x67616D74, 1),
+
+  /// A signature this library does not know.
+  unknown(-1, 0);
 
   /// The raw spec identifier
   final int code;

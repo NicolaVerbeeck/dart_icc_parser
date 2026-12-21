@@ -1,9 +1,10 @@
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:icc_parser/icc_parser.dart';
+import 'package:icc_parser/src/error.dart';
 import 'package:icc_parser/src/types/tag/color_profile_tag_type.dart';
 import 'package:icc_parser/src/types/tag/curve/color_profile_curve.dart';
+import 'package:icc_parser/src/utils/data_stream.dart';
 import 'package:icc_parser/src/utils/list_utils.dart';
 import 'package:icc_parser/src/utils/num_utils.dart';
 import 'package:meta/meta.dart';
@@ -47,6 +48,7 @@ final class ColorProfileTagCurve extends ColorProfileCurve {
     int numEntries, {
     required int entrySize,
   }) {
+    data.ensureAvailable(numEntries * entrySize);
     final curveData = generateFloat64List(
       numEntries,
       (_) => entrySize == 1
@@ -60,8 +62,9 @@ final class ColorProfileTagCurve extends ColorProfileCurve {
   bool get isIdentity {
     if (curve.isEmpty) {
       return true;
-    } else if (curve.length == 1 && isUnity(curve[0] * 65535.0 / 256.0)) {
-      return true;
+    } else if (curve.length == 1) {
+      // A gamma value (u8Fixed8Number).
+      return isUnity(curve[0] * 65535.0 / 256.0);
     } else {
       final max = _maxIndex;
       for (var i = 0; i < curve.length; ++i) {
@@ -75,8 +78,9 @@ final class ColorProfileTagCurve extends ColorProfileCurve {
 
   @override
   double apply(double value) {
+    // NaN and negative values count as 0, as in iccDEV.
     var v = value;
-    if (v < 0.0) {
+    if (!(v > 0.0)) {
       v = 0;
     } else if (v > 1.0) {
       v = 1;

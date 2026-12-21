@@ -1,8 +1,8 @@
 import 'package:icc_parser/src/cmm/color_profile_cmm.dart';
 import 'package:icc_parser/src/cmm/color_profile_pcs_transform.dart';
 import 'package:icc_parser/src/cmm/color_profile_transform.dart';
+import 'package:icc_parser/src/cmm/errors.dart';
 import 'package:icc_parser/src/color_profile.dart';
-import 'package:icc_parser/src/error.dart';
 import 'package:icc_parser/src/types/color_profile_header.dart';
 import 'package:icc_parser/src/types/color_profile_primitives.dart';
 import 'package:icc_parser/src/utils/list_utils.dart';
@@ -20,21 +20,30 @@ class MockColorProfileTransformationStep extends Mock
 
 void main() {
   group('ColorProfilePcsTransform', () {
-    test('Null transform for unsupported pcs transforms', () {
+    test('it throws bad space link for a PCS other than Lab or XYZ', () {
       final source = MockColorProfileTransform();
       final destination = MockColorProfileTransform();
 
       when(() => source.isInput).thenReturn(true);
+
+      when(() => source.pcsAtDestination).thenReturn(true);
       when(() => destination.isInput).thenReturn(false);
+
+      when(() => destination.pcsAtSource).thenReturn(!false);
       when(() => source.getDestinationColorSpace())
           .thenReturn(ColorSpaceSignature.icSig10colorData);
 
-      expect(ColorProfilePCSTransform.connect(source, destination), isNull);
+      expect(
+        () => ColorProfilePCSTransform.connect(source, destination),
+        throwsA(isA<BadSpaceLinkException>()),
+      );
     });
     test('it throws bad space link when source is not input', () {
       final source = MockColorProfileTransform();
       final destination = MockColorProfileTransform();
       when(() => source.isInput).thenReturn(false);
+
+      when(() => source.pcsAtDestination).thenReturn(false);
       expect(
         () => ColorProfilePCSTransform.connect(source, destination),
         throwsA(isA<BadSpaceLinkException>()),
@@ -46,7 +55,11 @@ void main() {
         final source = MockColorProfileTransform();
         final destination = MockColorProfileTransform();
         when(() => source.isInput).thenReturn(true);
+
+        when(() => source.pcsAtDestination).thenReturn(true);
         when(() => destination.isInput).thenReturn(true);
+
+        when(() => destination.pcsAtSource).thenReturn(!true);
         when(() => destination.isAbstract).thenReturn(false);
         expect(
           () => ColorProfilePCSTransform.connect(source, destination),

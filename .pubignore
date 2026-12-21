@@ -5,3 +5,4 @@ example/*.icc
 coverage/
 *.exe
 *.lcov
+tool/

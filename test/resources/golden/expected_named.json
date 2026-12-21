@@ -1,0 +1,525 @@
+{
+  "generator": "tool/golden/generate.dart",
+  "iccDEV": "2.4.2.6+909e26d",
+  "names": [
+    "Violet-Red",
+    "Red",
+    "Red-Orange",
+    "Orange",
+    "Yellow-Orange",
+    "Yellow",
+    "Yellow-Green",
+    "Green",
+    "Aquamarine",
+    "Blue",
+    "Indigo",
+    "Magenta",
+    "Turquoise",
+    "Goldenrod",
+    "Spring Green",
+    "Caribbean Green",
+    "Ocean Deep Blue",
+    "Cerulean",
+    "Fuchsia",
+    "Violet"
+  ],
+  "cases": [
+    {
+      "id": "named>pcs",
+      "steps": [
+        {
+          "profile": "test/resources/iccdev/cmm-namedcolor-v4.icc",
+          "intent": 1,
+          "isInput": true
+        }
+      ],
+      "inputSpace": "nmcl",
+      "outputs": [
+        [
+          0.47999388,
+          0.792156875,
+          0.56078434
+        ],
+        [
+          0.460003078,
+          0.768627465,
+          0.650980413
+        ],
+        [
+          0.589996934,
+          0.762699127,
+          0.734819233
+        ],
+        [
+          0.689996958,
+          0.714001238,
+          0.807797194
+        ],
+        [
+          0.72999388,
+          0.683884799,
+          0.827052712
+        ],
+        [
+          0.910003066,
+          0.483961403,
+          0.883838832
+        ],
+        [
+          0.745297194,
+          0.338541657,
+          0.773881733
+        ],
+        [
+          0.432705283,
+          0.275091916,
+          0.585768998
+        ],
+        [
+          0.67930454,
+          0.333287388,
+          0.425061285
+        ],
+        [
+          0.3689951,
+          0.493535548,
+          0.272901356
+        ],
+        [
+          0.254396439,
+          0.61156559,
+          0.274310648
+        ],
+        [
+          0.456495106,
+          0.782475471,
+          0.46875
+        ],
+        [
+          0.589200377,
+          0.345297188,
+          0.369960159
+        ],
+        [
+          0.800796568,
+          0.56164217,
+          0.825015306
+        ],
+        [
+          0.846905649,
+          0.440318614,
+          0.752236545
+        ],
+        [
+          0.683700979,
+          0.253569245,
+          0.508118868
+        ],
+        [
+          0.389506727,
+          0.420082718,
+          0.358394593
+        ],
+        [
+          0.406295955,
+          0.443535537,
+          0.284543514
+        ],
+        [
+          0.436397046,
+          0.773927689,
+          0.379258573
+        ],
+        [
+          0.317907482,
+          0.673575342,
+          0.331678927
+        ]
+      ]
+    },
+    {
+      "id": "named>srgb-v4.relative",
+      "steps": [
+        {
+          "profile": "test/resources/iccdev/cmm-namedcolor-v4.icc",
+          "intent": 1,
+          "isInput": true
+        },
+        {
+          "profile": "test/resources/sRGB_v4_ICC_preference.icc",
+          "intent": 1,
+          "isInput": false
+        }
+      ],
+      "inputSpace": "nmcl",
+      "outputs": [
+        [
+          0.863040984,
+          -0.143985435,
+          0.348668605
+        ],
+        [
+          0.822622597,
+          -0.042337097,
+          0.156419337
+        ],
+        [
+          0.989703655,
+          0.272424698,
+          0.087131843
+        ],
+        [
+          1.061667562,
+          0.465755761,
+          -0.191411033
+        ],
+        [
+          1.073829532,
+          0.544030488,
+          -0.273465306
+        ],
+        [
+          0.999505043,
+          0.898670316,
+          -0.570479631
+        ],
+        [
+          0.497757494,
+          0.790771842,
+          -0.042301461
+        ],
+        [
+          -0.895457268,
+          0.471986711,
+          0.215769827
+        ],
+        [
+          -0.872154057,
+          0.728889585,
+          0.779076099
+        ],
+        [
+          -0.743816793,
+          0.340572953,
+          0.71075505
+        ],
+        [
+          0.138874888,
+          0.133296341,
+          0.584281743
+        ],
+        [
+          0.799623489,
+          -0.121212147,
+          0.479956865
+        ],
+        [
+          -1.555989861,
+          0.627796054,
+          0.78054136
+        ],
+        [
+          0.984383464,
+          0.726654172,
+          -0.196073219
+        ],
+        [
+          0.821071267,
+          0.855152071,
+          0.295512676
+        ],
+        [
+          -1.710823894,
+          0.759398997,
+          0.626782894
+        ],
+        [
+          -0.727661133,
+          0.387833476,
+          0.584736943
+        ],
+        [
+          -1.193099499,
+          0.401012033,
+          0.731184542
+        ],
+        [
+          0.730453074,
+          -0.082952119,
+          0.609286845
+        ],
+        [
+          0.42639178,
+          0.105342805,
+          0.558523655
+        ]
+      ]
+    },
+    {
+      "id": "pcs>named",
+      "steps": [
+        {
+          "profile": "test/resources/iccdev/cmm-namedcolor-v4.icc",
+          "intent": 1,
+          "isInput": false
+        }
+      ],
+      "inputSpace": "Lab ",
+      "outputs": [
+        "Ocean Deep Blue",
+        "Magenta",
+        "Green",
+        "Green",
+        "Blue",
+        "Violet",
+        "Green",
+        "Ocean Deep Blue",
+        "Magenta",
+        "Green",
+        "Goldenrod",
+        "Blue",
+        "Violet",
+        "Green",
+        "Ocean Deep Blue",
+        "Magenta",
+        "Green",
+        "Goldenrod",
+        "Blue",
+        "Violet",
+        "Yellow-Green",
+        "Ocean Deep Blue",
+        "Magenta",
+        "Caribbean Green",
+        "Spring Green",
+        "Blue",
+        "Violet",
+        "Yellow-Green",
+        "Aquamarine",
+        "Magenta",
+        "Caribbean Green",
+        "Spring Green",
+        "Blue",
+        "Violet",
+        "Yellow-Green",
+        "Aquamarine",
+        "Magenta",
+        "Caribbean Green",
+        "Spring Green",
+        "Cerulean",
+        "Fuchsia",
+        "Spring Green",
+        "Aquamarine",
+        "Violet-Red",
+        "Caribbean Green",
+        "Spring Green",
+        "Cerulean",
+        "Fuchsia",
+        "Spring Green"
+      ]
+    },
+    {
+      "id": "srgb-v4>named.relative",
+      "steps": [
+        {
+          "profile": "test/resources/sRGB_v4_ICC_preference.icc",
+          "intent": 1,
+          "isInput": true
+        },
+        {
+          "profile": "test/resources/iccdev/cmm-namedcolor-v4.icc",
+          "intent": 1,
+          "isInput": false
+        }
+      ],
+      "inputSpace": "RGB ",
+      "outputs": [
+        "Ocean Deep Blue",
+        "Indigo",
+        "Indigo",
+        "Indigo",
+        "Green",
+        "Ocean Deep Blue",
+        "Blue",
+        "Indigo",
+        "Yellow-Green",
+        "Green",
+        "Aquamarine",
+        "Cerulean",
+        "Yellow-Green",
+        "Yellow-Green",
+        "Caribbean Green",
+        "Aquamarine",
+        "Red",
+        "Violet",
+        "Indigo",
+        "Indigo",
+        "Green",
+        "Ocean Deep Blue",
+        "Indigo",
+        "Indigo",
+        "Yellow-Green",
+        "Green",
+        "Aquamarine",
+        "Blue",
+        "Yellow-Green",
+        "Yellow-Green",
+        "Caribbean Green",
+        "Aquamarine",
+        "Red",
+        "Magenta",
+        "Fuchsia",
+        "Violet",
+        "Red",
+        "Violet-Red",
+        "Violet",
+        "Violet",
+        "Spring Green",
+        "Spring Green",
+        "Aquamarine",
+        "Blue",
+        "Yellow-Green",
+        "Yellow-Green",
+        "Yellow-Green",
+        "Aquamarine",
+        "Red-Orange",
+        "Red",
+        "Magenta",
+        "Fuchsia",
+        "Red-Orange",
+        "Red",
+        "Magenta",
+        "Fuchsia",
+        "Yellow-Orange",
+        "Yellow-Orange",
+        "Violet-Red",
+        "Fuchsia",
+        "Yellow",
+        "Spring Green",
+        "Spring Green",
+        "Aquamarine",
+        "Ocean Deep Blue",
+        "Magenta",
+        "Yellow-Green",
+        "Ocean Deep Blue"
+      ]
+    },
+    {
+      "id": "named>v2-rgb-matrix-trc.relative",
+      "steps": [
+        {
+          "profile": "test/resources/iccdev/cmm-namedcolor-v4.icc",
+          "intent": 1,
+          "isInput": true
+        },
+        {
+          "profile": "test/resources/iccdev/v2RgbMatrixTRC.icc",
+          "intent": 1,
+          "isInput": false
+        }
+      ],
+      "inputSpace": "nmcl",
+      "outputs": [
+        [
+          0.861204267,
+          0.050948441,
+          0.368005484
+        ],
+        [
+          0.82066083,
+          0.118634298,
+          0.213109061
+        ],
+        [
+          0.989572883,
+          0.302228898,
+          0.171032518
+        ],
+        [
+          1.0,
+          0.474164426,
+          0.0
+        ],
+        [
+          1.0,
+          0.547841966,
+          0.0
+        ],
+        [
+          0.999619842,
+          0.896956146,
+          0.0
+        ],
+        [
+          0.504367352,
+          0.788729072,
+          0.118878305
+        ],
+        [
+          0.0,
+          0.48011142,
+          0.256673008
+        ],
+        [
+          0.0,
+          0.727404416,
+          0.777107298
+        ],
+        [
+          0.0,
+          0.360902816,
+          0.709513128
+        ],
+        [
+          0.201261401,
+          0.197776094,
+          0.58645612
+        ],
+        [
+          0.797659457,
+          0.073296644,
+          0.487567484
+        ],
+        [
+          0.0,
+          0.628486395,
+          0.778566718
+        ],
+        [
+          0.984171808,
+          0.725096762,
+          0.0
+        ],
+        [
+          0.81914115,
+          0.853128672,
+          0.321835548
+        ],
+        [
+          0.0,
+          0.757586181,
+          0.627443314
+        ],
+        [
+          0.0,
+          0.40294373,
+          0.586884677
+        ],
+        [
+          0.0,
+          0.414883137,
+          0.729653239
+        ],
+        [
+          0.728986263,
+          0.098688036,
+          0.610557675
+        ],
+        [
+          0.437993646,
+          0.180806667,
+          0.561792135
+        ]
+      ]
+    }
+  ]
+}

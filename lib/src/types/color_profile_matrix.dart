@@ -16,6 +16,12 @@ final class ColorProfileMatrix {
   /// Create a new color profile matrix. Must have 12 elements.
   const ColorProfileMatrix(this._matrix) : assert(_matrix.length == 12);
 
+  /// Creates a matrix from a 3x3 matrix in row order, without offsets.
+  factory ColorProfileMatrix.withoutOffsets(List<double> matrix3x3) {
+    assert(matrix3x3.length == 9);
+    return ColorProfileMatrix(Float64List(12)..setRange(0, 9, matrix3x3));
+  }
+
   /// Parse a color profile matrix from a byte stream.
   /// Reading 12 15.16 fixed point numbers.
   factory ColorProfileMatrix.fromBytes(DataStream stream) {

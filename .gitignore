@@ -12,3 +12,4 @@ coverage/
 coverage.lcov
 test/coverage_helper_test.dart
 !test/resources/*.icc
+!test/resources/**/*.icc

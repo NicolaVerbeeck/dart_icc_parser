@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:icc_parser/src/error.dart';
 import 'package:icc_parser/src/utils/data_stream.dart';
 import 'package:test/test.dart';
 
@@ -25,6 +26,48 @@ void main() {
       expect(stream.position, 0);
       stream.seek(5);
       expect(stream.position, 5);
+    });
+    test('Test seek to the end and outside the data', () {
+      final stream = DataStream(data: ByteData(10), length: 10, offset: 0);
+      stream.seek(10);
+      expect(stream.position, 10);
+      expect(stream.remaining, 0);
+      expect(() => stream.seek(11), throwsA(isA<IccFormatException>()));
+      expect(() => stream.seek(-1), throwsA(isA<IccFormatException>()));
+      expect(stream.position, 10);
+    });
+    test('Test limit', () {
+      final data = ByteData(10)..setUint8(5, 42);
+      final stream = DataStream(data: data, length: 10, offset: 0)..seek(4);
+      final limited = stream.limit(6);
+      expect(limited.position, 4);
+      expect(limited.length, 6);
+      expect(limited.remaining, 2);
+      limited.skip(1);
+      expect(limited.readUnsigned8Number().value, 42);
+      expect(limited.readUnsigned8Number, throwsA(isA<IccFormatException>()));
+      // The stream it came from is not moved.
+      expect(stream.position, 4);
+      expect(() => stream.limit(3), throwsArgumentError);
+      expect(() => stream.limit(11), throwsArgumentError);
+    });
+    test('Test a range outside the data', () {
+      expect(
+        () => DataStream(data: ByteData(10), length: 11, offset: 0),
+        throwsArgumentError,
+      );
+      expect(
+        () => DataStream(data: ByteData(10), length: 6, offset: 5),
+        throwsArgumentError,
+      );
+      expect(
+        () => DataStream(data: ByteData(10), length: 1, offset: -1),
+        throwsArgumentError,
+      );
+      expect(
+        () => DataStream(data: ByteData(10), length: -1, offset: 0),
+        throwsArgumentError,
+      );
     });
     test('Test readDataTime', () {
       final stream = dataStreamOf(_dateTimeData);

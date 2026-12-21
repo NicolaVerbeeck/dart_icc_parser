@@ -1,17 +1,23 @@
+import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:icc_parser/src/cmm/color_profile_cmm.dart';
+import 'package:icc_parser/src/cmm/color_profile_transform.dart';
 import 'package:icc_parser/src/cmm/color_profile_transform_matrix_trc.dart';
-import 'package:icc_parser/src/error.dart';
+import 'package:icc_parser/src/cmm/enums.dart';
+import 'package:icc_parser/src/cmm/errors.dart';
+import 'package:icc_parser/src/cmm/matrix3x3.dart';
+import 'package:icc_parser/src/color_profile.dart';
+import 'package:icc_parser/src/types/color_profile_enums.dart';
 import 'package:icc_parser/src/types/color_profile_header.dart';
 import 'package:icc_parser/src/types/color_profile_primitives.dart';
-import 'package:icc_parser/src/types/matrix3x3.dart';
 import 'package:icc_parser/src/types/tag/color_profile_tags.dart';
 import 'package:icc_parser/src/types/tag/curve/color_profile_curve.dart';
 import 'package:icc_parser/src/types/tag/curve/color_profile_tag_curve.dart';
 import 'package:icc_parser/src/types/tag/curve/color_profile_tag_parametric_curve.dart';
 import 'package:icc_parser/src/types/tag/xyz/color_profile_xyz_tag.dart';
+import 'package:icc_parser/src/utils/data_stream.dart';
 import 'package:icc_parser/src/utils/num_utils.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:test/test.dart';
@@ -171,6 +177,67 @@ void main() {
         expect(res.curves![1], mockGreenCurve);
         expect(res.curves![2], mockBlueCurve);
       });
+      test('it names the missing green or blue column', () {
+        when(
+          () =>
+              mockProfile.findTag(ICCColorProfileTag.icSigGreenMatrixColumnTag),
+        ).thenReturn(null);
+        expect(
+          () => ColorProfileTransformMatrixTRC.create(
+            profile: mockProfile,
+            doAdjustPCS: true,
+            isInput: true,
+            pcsScale: null,
+            pcsOffset: null,
+          ),
+          throwsA(
+            isA<MissingTagException>().having(
+              (e) => e.tag,
+              'tag',
+              ICCColorProfileTag.icSigGreenMatrixColumnTag,
+            ),
+          ),
+        );
+        when(
+          () =>
+              mockProfile.findTag(ICCColorProfileTag.icSigGreenMatrixColumnTag),
+        ).thenReturn(mockGreen);
+        when(
+          () =>
+              mockProfile.findTag(ICCColorProfileTag.icSigBlueMatrixColumnTag),
+        ).thenReturn(null);
+        expect(
+          () => ColorProfileTransformMatrixTRC.create(
+            profile: mockProfile,
+            doAdjustPCS: true,
+            isInput: true,
+            pcsScale: null,
+            pcsOffset: null,
+          ),
+          throwsA(
+            isA<MissingTagException>().having(
+              (e) => e.tag,
+              'tag',
+              ICCColorProfileTag.icSigBlueMatrixColumnTag,
+            ),
+          ),
+        );
+      });
+      test('it throws if pcs is not XYZ in input mode', () {
+        when(
+          () => mockHeader.pcs,
+        ).thenReturn(Unsigned32Number(ColorSpaceSignature.icSigLabData.code));
+        expect(
+          () => ColorProfileTransformMatrixTRC.create(
+            profile: mockProfile,
+            doAdjustPCS: true,
+            isInput: true,
+            pcsScale: null,
+            pcsOffset: null,
+          ),
+          throwsA(isA<BadSpaceLinkException>()),
+        );
+      });
       test('it throws if pcs is not XYZ in output mode', () {
         when(
           () => mockHeader.pcs,
@@ -306,6 +373,41 @@ void main() {
           );
           expect(res.curves, isNull);
         });
+      });
+    });
+
+    group('perceptual intent', () {
+      ColorProfileTransform create(ColorProfileRenderingIntent intent) {
+        final bytes = File('test/resources/iccdev/para-gamma-2.4.icc')
+            .readAsBytesSync();
+        return ColorProfileTransform.create(
+          profile: ColorProfile.fromBytes(
+            DataStream(
+              data: ByteData.sublistView(bytes),
+              length: bytes.length,
+              offset: 0,
+            ),
+          ),
+          isInput: true,
+          intent: intent,
+          interpolation: ColorProfileInterpolation.tetrahedral,
+          lutType: ColorProfileTransformLutType.color,
+          useD2BTags: false,
+        );
+      }
+
+      // Matrix/TRC profiles have no perceptual rendering of their own, so a
+      // v4 one gets the perceptual reference black like a v2 profile.
+      test('a v4 matrix/TRC profile adjusts the PCS in perceptual intent', () {
+        expect(
+          create(ColorProfileRenderingIntent.perceptual).doAdjustPCS,
+          isTrue,
+        );
+        expect(
+          create(ColorProfileRenderingIntent.icRelativeColorimetric)
+              .doAdjustPCS,
+          isFalse,
+        );
       });
     });
 
