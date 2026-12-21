@@ -64,3 +64,16 @@ class IccFormatException implements FormatException {
   String toString() =>
       'IccFormatException: $message${offset == null ? '' : ' (at byte $offset)'}';
 }
+
+/// Thrown when a profile is valid but uses something this library does not
+/// support yet, such as a tag type or a colour space.
+class UnsupportedProfileException implements Exception {
+  /// What is not supported.
+  final String message;
+
+  /// Creates an exception with a [message].
+  const UnsupportedProfileException(this.message);
+
+  @override
+  String toString() => 'UnsupportedProfileException: $message';
+}

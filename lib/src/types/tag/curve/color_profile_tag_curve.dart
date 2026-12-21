@@ -2,8 +2,6 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:icc_parser/icc_parser.dart';
-import 'package:icc_parser/src/types/tag/color_profile_tag_type.dart';
-import 'package:icc_parser/src/types/tag/curve/color_profile_curve.dart';
 import 'package:icc_parser/src/utils/list_utils.dart';
 import 'package:icc_parser/src/utils/num_utils.dart';
 import 'package:meta/meta.dart';
@@ -47,6 +45,7 @@ final class ColorProfileTagCurve extends ColorProfileCurve {
     int numEntries, {
     required int entrySize,
   }) {
+    data.ensureAvailable(numEntries * entrySize);
     final curveData = generateFloat64List(
       numEntries,
       (_) => entrySize == 1

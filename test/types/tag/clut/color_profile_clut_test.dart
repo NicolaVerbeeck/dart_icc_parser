@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:icc_parser/src/error.dart';
 import 'package:icc_parser/src/types/tag/clut/color_profile_clut.dart';
 import 'package:icc_parser/src/utils/data_stream.dart';
 import 'package:test/test.dart';
@@ -31,6 +32,71 @@ ColorProfileCLUT _clut() {
 }
 
 void main() {
+  group('CLUT validation', () {
+    for (final (inputs, outputs) in [(0, 3), (16, 3), (3, 0), (3, 16)]) {
+      test('rejects $inputs inputs and $outputs outputs', () {
+        expect(
+          () => ColorProfileCLUT.fromBytes(
+            DataStream(data: ByteData(64), length: 64, offset: 0),
+            numGridPoints: 2,
+            inputChannelCount: inputs,
+            outputChannelCount: outputs,
+            precision: 1,
+          ),
+          throwsA(isA<IccFormatException>()),
+        );
+      });
+    }
+
+    test('rejects a grid of 1 point', () {
+      expect(
+        () => ColorProfileCLUT.fromBytes(
+          DataStream(data: ByteData(64), length: 64, offset: 0),
+          numGridPoints: 1,
+          inputChannelCount: 3,
+          outputChannelCount: 3,
+          precision: 1,
+        ),
+        throwsA(isA<IccFormatException>()),
+      );
+    });
+
+    test('rejects a grid its data cannot hold, without allocating it', () {
+      // 255^15 points: far more than any buffer.
+      expect(
+        () => ColorProfileCLUT.fromBytes(
+          DataStream(data: ByteData(64), length: 64, offset: 0),
+          numGridPoints: 255,
+          inputChannelCount: 15,
+          outputChannelCount: 3,
+          precision: 2,
+        ),
+        throwsA(isA<IccFormatException>()),
+      );
+      // 3x3x3 points of 3 one-byte outputs need 81 bytes.
+      expect(
+        () => ColorProfileCLUT.fromBytes(
+          DataStream(data: ByteData(80), length: 80, offset: 0),
+          numGridPoints: 3,
+          inputChannelCount: 3,
+          outputChannelCount: 3,
+          precision: 1,
+        ),
+        throwsA(isA<IccFormatException>()),
+      );
+      expect(
+        ColorProfileCLUT.fromBytes(
+          DataStream(data: ByteData(81), length: 81, offset: 0),
+          numGridPoints: 3,
+          inputChannelCount: 3,
+          outputChannelCount: 3,
+          precision: 1,
+        ).numGridPoints,
+        27,
+      );
+    });
+  });
+
   // Ported from iccDEV's clut-grid-clamp-inf regression test.
   group('CLUT input clamping', () {
     final clut = _clut();

@@ -39,5 +39,14 @@ void main() {
         'IccFormatException: Bad curve (at byte 12)',
       );
     });
+
+    test('Test UnsupportedProfileException', () {
+      const exception = UnsupportedProfileException('No spectral data');
+      expect(exception.message, 'No spectral data');
+      expect(
+        exception.toString(),
+        'UnsupportedProfileException: No spectral data',
+      );
+    });
   });
 }
