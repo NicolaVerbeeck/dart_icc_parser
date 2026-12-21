@@ -72,6 +72,45 @@ void main() {
       expect(ColorProfile.computeProfileId(Uint8List(128)), hasLength(16));
     });
 
+    test('is checked with the header of the profile, not of its stream', () {
+      final original = _parse(
+        File('test/resources/sRGB_v4_ICC_preference.icc').readAsBytesSync(),
+      );
+      ColorProfile withHeader({int? creator, int? renderingIntent}) {
+        final h = original.header;
+        return ColorProfile(
+          original.stream,
+          ColorProfileHeader(
+            size: h.size,
+            cmmType: h.cmmType,
+            version: h.version,
+            deviceClass: h.deviceClass,
+            colorSpace: h.colorSpace,
+            pcs: h.pcs,
+            dateTime: h.dateTime,
+            signature: h.signature,
+            platform: h.platform,
+            flags: h.flags,
+            manufacturer: h.manufacturer,
+            model: h.model,
+            attributes: h.attributes,
+            renderingIntent: renderingIntent == null
+                ? h.renderingIntent
+                : Unsigned32Number(renderingIntent),
+            illuminant: h.illuminant,
+            creator: creator == null ? h.creator : Unsigned32Number(creator),
+            profileID: h.profileID,
+          ),
+          original.tagTable,
+        );
+      }
+
+      expect(withHeader().hasValidProfileId, isTrue);
+      // The ID covers the creator, but not the rendering intent.
+      expect(withHeader(creator: 0x74657374).hasValidProfileId, isFalse);
+      expect(withHeader(renderingIntent: 1).hasValidProfileId, isTrue);
+    });
+
     test('is null for a profile without one', () {
       final bytes = File('test/resources/JapanColor2011Coated.icc')
           .readAsBytesSync();

@@ -70,6 +70,36 @@ void main() {
       );
     });
 
+    test('reads a tag only up to its size', () {
+      final bytes =
+          (IccProfileBuilder(
+                  deviceClass: 'mntr',
+                  colorSpace: 'RGB ',
+                  pcs: 'XYZ ',
+                )
+                ..add(
+                  'tech',
+                  (ByteWriter()
+                        ..signature('sig ')
+                        ..u32(0)
+                        ..signature('CRT '))
+                      .takeBytes(),
+                )
+                ..add('wtpt', xyzType([d50])))
+              .build();
+      expect(
+        _parse(bytes).findTag(ICCColorProfileTag.icSigTechnologyTag),
+        isA<ColorProfileSignatureTag>(),
+      );
+      // Cut to 8 bytes, the 'sig ' tag has no room for its signature: the
+      // 4 bytes after it belong to the 'wtpt' tag.
+      ByteData.sublistView(bytes).setUint32(132 + 8, 8);
+      expect(
+        () => _parse(bytes).findTag(ICCColorProfileTag.icSigTechnologyTag),
+        _throwsFormat,
+      );
+    });
+
     test('keeps tags of unknown types as bytes', () {
       final builder =
           IccProfileBuilder(

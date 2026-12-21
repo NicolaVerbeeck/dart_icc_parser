@@ -428,6 +428,24 @@ final List<GoldenCase> goldenCases = [
   GoldenCase('link-rgb-lab', [
     GoldenStep(_golden('v2-link-rgb-lab-lut16.icc'), 0, isInput: true),
   ], 'RGB '),
+  // So an abstract profile can follow them, in either PCS encoding.
+  GoldenCase('link-rgb-lab>abstract', [
+    GoldenStep(_golden('v2-link-rgb-lab-lut16.icc'), 0, isInput: true),
+    GoldenStep(_golden('v4-abstract-lab.icc'), 0, isInput: true),
+  ], 'RGB '),
+  GoldenCase('link-rgb-lab>v2-abstract', [
+    GoldenStep(_golden('v2-link-rgb-lab-lut16.icc'), 0, isInput: true),
+    GoldenStep(_golden('v2-abstract-lab-lut16.icc'), 0, isInput: true),
+  ], 'RGB '),
+  GoldenCase('link-rgb-xyz>v2-abstract-xyz', [
+    GoldenStep(_golden('v2-link-rgb-xyz-lut16.icc'), 0, isInput: true),
+    GoldenStep(_golden('v2-abstract-xyz-lut16.icc'), 0, isInput: true),
+  ], 'RGB '),
+  GoldenCase('link-rgb-xyz>abstract>srgb-v4.relative', [
+    GoldenStep(_golden('v2-link-rgb-xyz-lut16.icc'), 0, isInput: true),
+    GoldenStep(_golden('v4-abstract-lab.icc'), 0, isInput: true),
+    const GoldenStep(_srgb, 1, isInput: false),
+  ], 'RGB '),
   // The profile after a link takes the device values the link gives.
   GoldenCase('link-rgb-cmyk>japancolor>srgb-v4.relative', [
     GoldenStep(_golden('v4-link-rgb-cmyk.icc'), 0, isInput: true),

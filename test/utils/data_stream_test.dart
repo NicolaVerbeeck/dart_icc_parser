@@ -36,6 +36,21 @@ void main() {
       expect(() => stream.seek(-1), throwsA(isA<IccFormatException>()));
       expect(stream.position, 10);
     });
+    test('Test limit', () {
+      final data = ByteData(10)..setUint8(5, 42);
+      final stream = DataStream(data: data, length: 10, offset: 0)..seek(4);
+      final limited = stream.limit(6);
+      expect(limited.position, 4);
+      expect(limited.length, 6);
+      expect(limited.remaining, 2);
+      limited.skip(1);
+      expect(limited.readUnsigned8Number().value, 42);
+      expect(limited.readUnsigned8Number, throwsA(isA<IccFormatException>()));
+      // The stream it came from is not moved.
+      expect(stream.position, 4);
+      expect(() => stream.limit(3), throwsArgumentError);
+      expect(() => stream.limit(11), throwsArgumentError);
+    });
     test('Test a range outside the data', () {
       expect(
         () => DataStream(data: ByteData(10), length: 11, offset: 0),

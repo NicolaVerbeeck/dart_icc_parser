@@ -42,6 +42,7 @@ void main() {
 
   void expectRow(Object? expected, List<double> actual, String reason) {
     final row = (expected! as List<Object?>).cast<num>();
+    expect(actual, hasLength(row.length), reason: reason);
     for (var i = 0; i < row.length; ++i) {
       expect(actual[i], closeTo(row[i], goldenTolerance), reason: reason);
     }

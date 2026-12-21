@@ -53,7 +53,9 @@ final class ColorProfileTagEntry {
   /// Read and create a [ColorProfileTag] from the given [data].
   ///
   /// Throws an [IccFormatException] when the tag does not lie inside the
-  /// profile, past its header, or is too small to hold a type signature.
+  /// profile, past its header, or is too small to hold a type signature,
+  /// and when its type needs more than its [elementSize] bytes: the tag is
+  /// read from a stream that ends where it does.
   ColorProfileTag read(DataStream data) {
     if (offset.value < 128 ||
         elementSize.value < 8 ||
@@ -66,7 +68,10 @@ final class ColorProfileTagEntry {
       );
     }
     data.seek(offset.value);
-    return ColorProfileTag.fromBytes(data, size: elementSize.value);
+    return ColorProfileTag.fromBytes(
+      data.limit(offset.value + elementSize.value),
+      size: elementSize.value,
+    );
   }
 
   @override

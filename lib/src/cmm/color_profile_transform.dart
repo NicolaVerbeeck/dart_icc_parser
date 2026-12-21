@@ -200,11 +200,16 @@ abstract class ColorProfileTransform {
   bool get pcsAtSource => !isInput || isAbstract;
 
   /// Whether the values this transform gives are PCS values: true when it is
-  /// used to the PCS, except for a device link, which gives device values,
-  /// and for a preview transform, which goes from PCS to PCS.
-  bool get pcsAtDestination =>
-      lutType == ColorProfileTransformLutType.preview ||
-      (isInput && profile.header.resolvedDeviceClass != DeviceClass.link);
+  /// used to the PCS, and for a preview transform, which goes from PCS to
+  /// PCS. A device link gives device values, except when its destination is
+  /// Lab or XYZ: like iccDEV's CIccCmm::CheckPCSConnections, those connect
+  /// as PCS values, to an abstract profile for example.
+  bool get pcsAtDestination {
+    if (lutType == ColorProfileTransformLutType.preview) return true;
+    if (!isInput) return false;
+    if (profile.header.resolvedDeviceClass != DeviceClass.link) return true;
+    return isSpaceColorimetricPCS(getDestinationColorSpace());
+  }
 
   /// Whether a PCS adjustment applies to the PCS values this transform
   /// gives: when it is used to the PCS, and for a preview transform in

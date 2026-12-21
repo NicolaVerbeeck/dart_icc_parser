@@ -1,5 +1,6 @@
 ## 0.3.0 (unreleased)
 
+- Add `THIRD_PARTY_NOTICES.md` with the licence of iccDEV, which parts of this library are ported from
 - Do not clamp negative XYZ in the PCS adjustment of perceptual intent, absolute colorimetric intent and black point compensation, as iccDEV: matrix/TRC display profiles used from the PCS in perceptual intent or with BPC were off for dark and saturated colours
 - Lab and XYZ values on a device side of a chain keep the profile's own encoding, as in iccDEV: the data of XYZ colour space profiles and the Lab input of v2 lut16 abstract profiles were converted as if they were v4 PCS values
 - A named colour profile used as a transform throws an `UnsupportedProfileException` that points to `ColorProfileNamedColors`
@@ -14,12 +15,12 @@
 - Support gray profiles: monochrome (gray TRC) profiles with an XYZ or Lab PCS in both directions, as in iccDEV, and gray LUT profiles
 - Support LUTs with 1, 2 and 5 to 15 inputs (gray, two colour and n-colour devices up to 15 inks), with multilinear CLUT interpolation
 - **Breaking**: PCS values at the ends of a chain use one encoding, whatever the profile: v4 Lab (L/100, (a+128)/255, (b+128)/255) and plain XYZ (D50 white at Y = 1). XYZ used to be scaled by 32768/65535, and lut16 profiles used the v2 Lab encoding
-- Add `ColorProfileCmm.buildTransformationsFromProfiles`, which works out the direction of each profile as iccDEV does, so a chain needs only its profiles. A chain can go on after a device link: the next profile takes the device values the link gives
+- Add `ColorProfileCmm.buildTransformationsFromProfiles`, which works out the direction of each profile as iccDEV does, so a chain needs only its profiles. A chain can go on after a device link: the next profile takes the device values the link gives, and the Lab or XYZ values of a link are PCS values, so an abstract profile can follow it, as in iccDEV
 - **Breaking**: `buildTransformations` checks that transforms connect: PCS to PCS (with a conversion between their encodings), or the same device space; anything else throws `BadSpaceLinkException`. Device Lab and XYZ values between two colour space profiles are no longer treated as PCS values
 - A device link used from the PCS throws `BadSpaceLinkException`; an abstract profile is always used from PCS to PCS, in perceptual intent, as in iccDEV
 - **Breaking**: malformed profiles now fail with the new `IccFormatException` (a `FormatException`) instead of `RangeError`, `StateError`, assertion errors or a plain `Exception`, and a profile valid but not supported fails with `UnsupportedProfileException`; a missing tag is a `MissingTagException`. `DataStream` checks every read against its length, and its constructor checks that offset and length fit in the data
 - **Breaking**: `ColorProfile.findTag` returns a `ColorProfileUnknownTag` with the tag's bytes for tag types this library does not parse, instead of throwing. `ColorSpaceSignature` and `ColorProfileTagType` have an `unknown` value
-- Counts, sizes and offsets read from a profile are checked before anything is allocated for them (a 132 byte file could allocate gigabytes), as are LUT channel counts, CLUT grid sizes and precision, and lut16 table sizes. Data that is not an ICC profile (no `acsp` signature) is refused
+- Counts, sizes and offsets read from a profile are checked before anything is allocated for them (a 132 byte file could allocate gigabytes), as are LUT channel counts, CLUT grid sizes and precision, and lut16 table sizes. Data that is not an ICC profile (no `acsp` signature) is refused. A tag is read only within its own size, and the texts of an `mluc` tag may not add up to more than the tag
 - With `useD2BTags`, a D2Bx/B2Dx tag this library cannot use (such as an iccMAX `mpet` tag) falls back to the A2Bx/B2Ax tags, as in iccDEV, instead of throwing
 - A LUT whose channel counts do not match the colour spaces it connects is refused instead of crashing or giving garbage; `ColorProfileCmm.apply` checks that the source has enough values
 - **Breaking**: `ColorProfileCmm.buildTransformations` no longer takes `usePCSConversions`. Setting it fed XYZ values to Lab profiles and the other way around; PCS conversions are now always made, as in iccDEV

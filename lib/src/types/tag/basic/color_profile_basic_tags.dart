@@ -194,6 +194,11 @@ final class ColorProfileMultiLocalizedUnicodeTag implements ColorProfileTag {
         }(),
     ];
     final texts = <ColorProfileLocalizedText>[];
+    // Records may share a text, which is decoded once. Texts that overlap
+    // without being the same could still decode many times the bytes of the
+    // tag, so together the distinct texts may not be longer than the tag.
+    final decoded = <(int, int), String>{};
+    var budget = size;
     for (final (language, country, length, offset) in records) {
       if (offset + length > size) {
         throw IccFormatException(
@@ -202,18 +207,24 @@ final class ColorProfileMultiLocalizedUnicodeTag implements ColorProfileTag {
           offset: start,
         );
       }
-      data.seek(start + offset);
-      final bytes = data.readBytes(length);
-      texts.add(
-        ColorProfileLocalizedText(
-          language,
-          country,
-          String.fromCharCodes([
-            for (var i = 0; i + 1 < bytes.length; i += 2)
-              bytes[i] << 8 | bytes[i + 1],
-          ]),
-        ),
-      );
+      var text = decoded[(offset, length)];
+      if (text == null) {
+        budget -= length;
+        if (budget < 0) {
+          throw IccFormatException(
+            'The mluc texts overlap: together they are longer than the '
+            '$size bytes of the tag',
+            offset: start,
+          );
+        }
+        data.seek(start + offset);
+        final bytes = data.readBytes(length);
+        text = decoded[(offset, length)] = String.fromCharCodes([
+          for (var i = 0; i + 1 < bytes.length; i += 2)
+            bytes[i] << 8 | bytes[i + 1],
+        ]);
+      }
+      texts.add(ColorProfileLocalizedText(language, country, text));
     }
     return ColorProfileMultiLocalizedUnicodeTag(texts);
   }

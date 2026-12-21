@@ -85,6 +85,48 @@ void main() {
       expect(() => _tag(bytes), throwsA(isA<IccFormatException>()));
     });
 
+    // An mluc tag whose records all point into one text of [textBytes]
+    // bytes: record i at [offsetStep] * i bytes into it.
+    Uint8List mlucSharingText(int records, int textBytes, int offsetStep) {
+      final w = _header('mluc')
+        ..u32(records)
+        ..u32(12);
+      final textStart = 16 + records * 12;
+      for (var i = 0; i < records; ++i) {
+        w
+          ..u16(0x656E) // en
+          ..u16(0x5553) // US
+          ..u32(textBytes - offsetStep * i)
+          ..u32(textStart + offsetStep * i);
+      }
+      w.bytes(Uint8List(textBytes)..fillRange(0, textBytes, 0x41));
+      return w.takeBytes();
+    }
+
+    test('mluc records that share a text decode it once', () {
+      final tag = _tag(
+        mlucSharingText(1000, 2000, 0),
+      ) as ColorProfileMultiLocalizedUnicodeTag;
+      expect(tag.texts, hasLength(1000));
+      expect(tag.texts.first.text, hasLength(1000));
+      expect(identical(tag.texts.first.text, tag.texts.last.text), isTrue);
+    });
+
+    test('mluc texts that overlap past the size of the tag are refused', () {
+      // Each record would decode most of the text again: 100 records of
+      // 2000 bytes or less, about 190000 bytes from a tag of 3216.
+      expect(
+        () => _tag(mlucSharingText(100, 2000, 2)),
+        throwsA(isA<IccFormatException>()),
+      );
+      // Texts that overlap but fit in the tag together are read: 2000 and
+      // 40 bytes in a tag of 2040.
+      final tag = _tag(
+        mlucSharingText(2, 2000, 1960),
+      ) as ColorProfileMultiLocalizedUnicodeTag;
+      expect(tag.texts.last.text, hasLength(20));
+    });
+
     test('sig', () {
       final tag = _tag(
         (_header('sig ')..signature('CRT ')).takeBytes(),

@@ -20,10 +20,15 @@ void main(List<String> args) {
     intent: ColorProfileRenderingIntent.icRelativeColorimetric,
     useD2BTags: true,
   );
+  // Back through the same profiles in reverse order. With an odd number of
+  // profiles the forward chain ends in the PCS, so the way back starts from
+  // it. (This counting holds for chains without abstract profiles and device
+  // links, which do not alternate direction.)
   final backward = cmm.buildTransformationsFromProfiles(
     profiles.reversed.toList(),
     intent: ColorProfileRenderingIntent.icRelativeColorimetric,
     useD2BTags: true,
+    sourceIsPcs: profiles.length.isOdd,
   );
 
   for (final cmyk in [

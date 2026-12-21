@@ -132,7 +132,8 @@ class ColorProfileCmm {
   /// - a device link converts device values to device values, and can only
   ///   come first or after a profile used from the PCS; the profile after it
   ///   takes the device values the link gives, as in iccDEV's
-  ///   CIccNamedColorCmm.
+  ///   CIccNamedColorCmm. Lab or XYZ values of a link are PCS values, which
+  ///   an abstract profile after it takes.
   ///
   /// [intent] applies to every profile, unless [intents] gives one per
   /// profile. [blackPointCompensation] applies black point compensation to

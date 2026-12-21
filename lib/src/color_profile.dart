@@ -97,6 +97,10 @@ class ColorProfile {
   /// Returns `null` if the profile has no such tag. A tag of a type this
   /// library does not parse comes back as a `ColorProfileUnknownTag` holding
   /// its bytes. Throws an [IccFormatException] if the tag is malformed.
+  ///
+  /// A tag is parsed once: every call, and every transform built from this
+  /// profile, gets the same object. Do not change the lists it holds; they
+  /// would no longer match the profile's data, which [write] copies.
   ColorProfileTag? findTag(ICCColorProfileTag tag) =>
       findTagBySignature(tag.code);
 
@@ -223,14 +227,19 @@ class ColorProfile {
   /// Whether the profile ID in the header matches the profile's data. A
   /// profile without an ID (all zero) has none to check: null. An ID is
   /// not valid when the size in the header is less than a header.
+  ///
+  /// The data is that of [stream], with the header fields of [header],
+  /// which may not be the header the stream holds.
   bool? get hasValidProfileId {
     if (header.profileID.every((b) => b == 0)) return null;
     final size = header.size.value;
-    if (size < 128) return false;
+    if (size < 128 || stream.length < 128) return false;
     stream.seek(0);
-    final id = computeProfileId(
+    final bytes = Uint8List.fromList(
       stream.readBytes(size <= stream.length ? size : stream.length),
     );
+    header.toBytes(ByteData.sublistView(bytes), 0);
+    final id = computeProfileId(bytes);
     for (var i = 0; i < 16; ++i) {
       if (id[i] != header.profileID[i]) return false;
     }

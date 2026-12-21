@@ -41,7 +41,8 @@ the way the ICC's reference implementation does: the first profile converts
 to the PCS (or from it, with `sourceIsPcs: true`), each next one goes the
 other way, abstract profiles always convert PCS to PCS, and a device link can
 only come first or after a profile used from the PCS; the profile after a
-link takes the device values the link gives. To choose the directions
+link takes the device values the link gives, or, when the link gives Lab or
+XYZ, PCS values, which an abstract profile can take. To choose the directions
 yourself, create a `ColorProfileTransform` per profile and pass them to
 `buildTransformations`.
 

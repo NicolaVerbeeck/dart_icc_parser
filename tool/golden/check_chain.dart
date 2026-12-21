@@ -107,8 +107,10 @@ Future<void> main(List<String> args) async {
   var sum = 0.0;
   var eightBit = 0;
   for (var r = 0; r < inputs.length; ++r) {
-    var rowWorst = 0.0;
-    var differs = false;
+    // A row with more or fewer values than iccDEV's is a mismatch, as in
+    // goldenError.
+    var rowWorst = ours[r].length == theirs[r].length ? 0.0 : double.infinity;
+    var differs = ours[r].length != theirs[r].length;
     for (var i = 0; i < theirs[r].length; ++i) {
       final a = i < ours[r].length ? ours[r][i] : double.nan;
       final d = (a - theirs[r][i]).abs();

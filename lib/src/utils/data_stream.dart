@@ -41,6 +41,22 @@ class DataStream {
     }
   }
 
+  /// A stream over the first [end] bytes of this one, at [position]: reading
+  /// past [end] throws an [IccFormatException]. Positions are the same in
+  /// both streams. Throws an [ArgumentError] if [end] is past the end of
+  /// this stream or before [position].
+  DataStream limit(int end) {
+    if (end < _position || end > _length) {
+      throw ArgumentError.value(
+        end,
+        'end',
+        'Must be from $_position to $_length',
+      );
+    }
+    return DataStream(data: _data, length: end, offset: _offset)
+      .._position = _position;
+  }
+
   /// Seeks to the requested [position] in the data stream: from 0 to the
   /// length of the stream, which is the position after the last byte.
   /// Note: the seek is absolute, not relative to the current position.
