@@ -192,6 +192,14 @@ final _profiles = [
     outputIntents: [0],
   ),
   _Profile(
+    'v2-rgb-lut8-xyz',
+    _golden('v2-rgb-lut8-xyz.icc'),
+    'RGB ',
+    'XYZ ',
+    inputIntents: [0],
+    outputIntents: [0],
+  ),
+  _Profile(
     'v4-rgb-mab-xyz',
     _golden('v4-rgb-mab-xyz.icc'),
     'RGB ',
@@ -301,6 +309,8 @@ final List<GoldenCase> goldenCases = [
   _chain(['v4-rgb-mab-xyz', 'v2-rgb-matrix-trc'], 0),
   // Through the lut16 matrix, which applies to XYZ input only.
   _chain(['v4-rgb-mab-xyz', 'v2-rgb-lut16-xyz'], 1),
+  // Through the lut8 matrix, which also applies to XYZ input only.
+  _chain(['v4-rgb-mab-xyz', 'v2-rgb-lut8-xyz'], 1),
   _chain(['v2-rgb-lut8', 'v2-cmyk-lut16'], 1),
 
   // An abstract profile between two others is always used as an input.

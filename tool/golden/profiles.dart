@@ -15,6 +15,7 @@ Map<String, Uint8List> syntheticProfiles() => {
   'v4-gray-trc.icc': _v4GrayTrc(),
   'v4-gray-trc-lab.icc': _v4GrayTrcLab(),
   'v2-rgb-lut16-xyz.icc': _v2RgbLut16Xyz(),
+  'v2-rgb-lut8-xyz.icc': _v2RgbLut8Xyz(),
   'v4-rgb-mab-xyz.icc': _v4RgbMabXyz(),
   'v4-link-cmyk-cmyk.icc': _v4LinkCmykCmyk(),
   'v4-link-rgb-cmyk.icc': _v4LinkRgbCmyk(),
@@ -334,6 +335,55 @@ Uint8List _v2RgbLut16Xyz() {
     ..add(
       'B2A0',
       lut16Type(
+        // The input is XYZ: the matrix turns encoded XYZ into linear RGB.
+        matrix: [for (final v in inverse) v / _xyzScale],
+        inputTables: toSrgb,
+        clut: Clut.sample([2, 2, 2], 3, (rgb) => rgb),
+      ),
+    );
+  return b.build();
+}
+
+/// The lut8 counterpart of [_v2RgbLut16Xyz]: the matrix of a lut8 tag also
+/// applies to XYZ input only.
+Uint8List _v2RgbLut8Xyz() {
+  final b = IccProfileBuilder(
+    deviceClass: 'mntr',
+    colorSpace: 'RGB ',
+    pcs: 'XYZ ',
+    version: 0x02400000,
+  );
+  _common(b, 'Synthetic v2 RGB lut8, XYZ PCS', d50);
+  final toLinear = [
+    for (var i = 0; i < 3; ++i)
+      [for (var n = 0; n < 256; ++n) _srgbToLinear(n / 255)],
+  ];
+  final toSrgb = [
+    for (var i = 0; i < 3; ++i)
+      [for (var n = 0; n < 256; ++n) _linearToSrgb(n / 255)],
+  ];
+  final inverse = _invert3x3(_srgbToXyz);
+  b
+    ..add(
+      'A2B0',
+      lut8Type(
+        // The input is not XYZ, so the matrix must be ignored.
+        matrix: [0.5, 0.0, 0.0, 0.0, 0.5, 0.0, 0.0, 0.0, 0.5],
+        inputTables: toLinear,
+        clut: Clut.sample([2, 2, 2], 3, (rgb) {
+          return [
+            for (var i = 0; i < 3; ++i)
+              (_srgbToXyz[i * 3] * rgb[0] +
+                      _srgbToXyz[i * 3 + 1] * rgb[1] +
+                      _srgbToXyz[i * 3 + 2] * rgb[2]) *
+                  _xyzScale,
+          ];
+        }),
+      ),
+    )
+    ..add(
+      'B2A0',
+      lut8Type(
         // The input is XYZ: the matrix turns encoded XYZ into linear RGB.
         matrix: [for (final v in inverse) v / _xyzScale],
         inputTables: toSrgb,
