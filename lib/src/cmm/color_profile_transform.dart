@@ -68,6 +68,10 @@ abstract class ColorProfileTransform {
   /// Create a new [ColorProfileTransform] from a [ColorProfile] definition
   /// Note that not all transformations are supported at this time, an
   /// exception will be thrown if an unsupported transformation is found.
+  ///
+  /// Throws a [BadSpaceLinkException] for a device link used from the PCS,
+  /// and for an abstract profile whose data colour space or PCS is not Lab
+  /// or XYZ.
   factory ColorProfileTransform.create({
     required ColorProfile profile,
     required bool isInput,
@@ -86,7 +90,16 @@ abstract class ColorProfileTransform {
         if (!isInput) throw const BadSpaceLinkException();
         renderIntent = ColorProfileRenderingIntent.perceptual;
       case DeviceClass.abstract:
-        // An abstract profile goes from PCS to PCS, through its A2B0 tag.
+        // An abstract profile goes from PCS to PCS, through its A2B0 tag, so
+        // ICC.1 wants its data colour space and its PCS to be Lab or XYZ.
+        // Any other space would make this transform take or give device
+        // values where PCS values are expected.
+        if (!isSpaceColorimetricPCS(profile.header.resolvedColorSpace) ||
+            !isSpaceColorimetricPCS(
+              resolveColorSpaceSignature(profile.header.pcs),
+            )) {
+          throw const BadSpaceLinkException();
+        }
         input = true;
         renderIntent = ColorProfileRenderingIntent.perceptual;
       case DeviceClass.namedColor:

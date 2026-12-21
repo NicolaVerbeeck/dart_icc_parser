@@ -145,6 +145,83 @@ void main() {
       );
     });
 
+    group('an abstract profile whose spaces are not Lab or XYZ', () {
+      ColorProfile abstractProfile({
+        required String colorSpace,
+        required String pcs,
+      }) {
+        final identity = [
+          curvIdentityType(),
+          curvIdentityType(),
+          curvIdentityType(),
+        ];
+        return _parse(
+          (IccProfileBuilder(
+                  deviceClass: 'abst',
+                  colorSpace: colorSpace,
+                  pcs: pcs,
+                )
+                ..add('wtpt', xyzType([d50]))
+                ..add(
+                  'A2B0',
+                  lutAToBType(
+                    inputChannels: 3,
+                    outputChannels: 3,
+                    bCurves: identity,
+                  ),
+                ))
+              .build(),
+        );
+      }
+
+      test('is refused when its data colour space is CMYK', () {
+        // A CMYK profile with an A2B0 tag, its class set to abstract.
+        final bytes = File(
+          'test/resources/JapanColor2011Coated.icc',
+        ).readAsBytesSync()..setRange(12, 16, 'abst'.codeUnits);
+        final profile = _parse(bytes);
+        for (final isInput in [true, false]) {
+          expect(
+            () => _create(profile, isInput: isInput),
+            throwsA(isA<BadSpaceLinkException>()),
+          );
+        }
+        expect(
+          () => cmm.buildTransformationsFromProfiles([srgb, profile, srgb]),
+          throwsA(isA<BadSpaceLinkException>()),
+        );
+      });
+
+      test('is refused when its data colour space is RGB', () {
+        final profile = abstractProfile(colorSpace: 'RGB ', pcs: 'Lab ');
+        expect(
+          () => _create(profile, isInput: true),
+          throwsA(isA<BadSpaceLinkException>()),
+        );
+      });
+
+      test('is refused when its PCS is RGB', () {
+        final profile = abstractProfile(colorSpace: 'Lab ', pcs: 'RGB ');
+        expect(
+          () => _create(profile, isInput: true),
+          throwsA(isA<BadSpaceLinkException>()),
+        );
+      });
+
+      test('is accepted with Lab or XYZ in both places', () {
+        for (final colorSpace in ['Lab ', 'XYZ ']) {
+          for (final pcs in ['Lab ', 'XYZ ']) {
+            final transform = _create(
+              abstractProfile(colorSpace: colorSpace, pcs: pcs),
+              isInput: false,
+            );
+            expect(transform.pcsAtSource, isTrue);
+            expect(transform.pcsAtDestination, isTrue);
+          }
+        }
+      });
+    });
+
     test('device Lab values pass between two colour space profiles', () {
       // Lab space profile used from the PCS, then to it: the Lab values in
       // between are device values, not PCS values.

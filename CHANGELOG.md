@@ -1,3 +1,7 @@
+## 1.0.1
+
+- An abstract profile whose data colour space or PCS is not Lab or XYZ, such as a CMYK profile marked abstract, throws a `BadSpaceLinkException` when its transform is created. It used to be accepted as taking PCS values, and `ColorProfileCmm.apply` then threw an `ArgumentError` (#43)
+
 ## 1.0.0
 
 - **Breaking**: the package has two libraries. `package:icc_parser/icc_parser.dart` reads and writes profiles; `package:icc_parser/icc_cmm.dart` converts colours (`ColorProfileCmm`, `ColorProfileTransform`, `ColorProfileNamedColors`, the transform enums, and `BadSpaceLinkException`, `MissingTagException`, `UnsupportedProfileException` and `MatrixCannotBeInvertedException`) and also exports `icc_parser.dart`. Code that converts colours imports `icc_cmm.dart` instead of `icc_parser.dart`; code that only reads profiles keeps its import
