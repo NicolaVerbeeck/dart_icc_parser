@@ -3,6 +3,7 @@
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:icc_parser/icc_parser.dart';
@@ -36,6 +37,7 @@ void main() {
     _load('test/resources/iccdev/cmm-namedcolor-v4.icc'),
   );
   final srgb = _load('test/resources/sRGB_v4_ICC_preference.icc');
+  final matrixTrc = _load('test/resources/iccdev/v2RgbMatrixTRC.icc');
   final cmm = ColorProfileCmm();
 
   void expectRow(Object? expected, List<double> actual, String reason) {
@@ -90,12 +92,73 @@ void main() {
     });
   });
 
+  group('iccDEV ${json['iccDEV']} named colours to an XYZ PCS', () {
+    // The named colours have a Lab PCS, the RGB profile an XYZ one.
+    test('names to RGB', () {
+      final expected = cases['named>v2-rgb-matrix-trc.relative']!;
+      final steps = cmm.buildTransformationsFromProfiles(
+        [matrixTrc],
+        intent: ColorProfileRenderingIntent.icRelativeColorimetric,
+        sourceIsPcs: true,
+      );
+      expect(matrixTrc.header.resolvedPcs, ColorSpaceSignature.icSigXYZData);
+      for (var i = 0; i < names.length; ++i) {
+        expectRow(
+          expected[i],
+          cmm.apply(
+            steps,
+            named[names[i]]!.pcsIn(matrixTrc.header.resolvedPcs),
+          ),
+          names[i],
+        );
+      }
+    });
+  });
+
   group('Named colours', () {
     test('give their device values', () {
       final red = named['Red']!;
       expect(red.device, hasLength(4));
       expect(red.device[1], closeTo(1, 1e-4));
       expect(red.lab[0], closeTo(46, 1e-2));
+    });
+
+    test('are found from an XYZ value as from the same colour in Lab', () {
+      // iccDEV refuses a profile with an XYZ PCS before these named colours,
+      // whose PCS is Lab, so this has no golden values.
+      final steps = cmm.buildTransformationsFromProfiles([
+        matrixTrc,
+      ], intent: ColorProfileRenderingIntent.icRelativeColorimetric);
+      for (final rgb in inputs['RGB ']!) {
+        final xyz = cmm.apply(steps, Float64List.fromList(rgb));
+        double f(double t) => t > 216 / 24389
+            ? math.pow(t, 1 / 3).toDouble()
+            : (24389 / 27 * t + 16) / 116;
+        final fx = f(xyz[0] / 0.9642);
+        final fy = f(xyz[1]);
+        final fz = f(xyz[2] / 0.8249);
+        final lab = [
+          (116 * fy - 16) / 100,
+          (500 * (fx - fy) + 128) / 255,
+          (200 * (fy - fz) + 128) / 255,
+        ];
+        expect(
+          named.nearest(xyz, space: ColorSpaceSignature.icSigXYZData).name,
+          named.nearest(lab).name,
+          reason: '$rgb',
+        );
+      }
+      for (final color in named.colors) {
+        expect(
+          named
+              .nearest(
+                color.pcsIn(ColorSpaceSignature.icSigXYZData),
+                space: ColorSpaceSignature.icSigXYZData,
+              )
+              .name,
+          named.nearest(color.pcs).name,
+        );
+      }
     });
 
     test('return null for a name that is not in the profile', () {

@@ -503,6 +503,7 @@ const _green = [0.3851, 0.7169, 0.0971];
 const _blue = [0.1431, 0.0606, 0.7141];
 
 const _named = 'test/resources/iccdev/cmm-namedcolor-v4.icc';
+const _matrixTrc = 'test/resources/iccdev/v2RgbMatrixTRC.icc';
 
 /// Golden cases with a named colour profile, whose inputs or outputs are
 /// colour names. Written to expected_named.json.
@@ -517,6 +518,12 @@ const List<GoldenCase> goldenNamedCases = [
     GoldenStep(_srgb, 1, isInput: true),
     GoldenStep(_named, 1, isInput: false),
   ], 'RGB '),
+  // To a profile with an XYZ PCS: the named colours have a Lab PCS. The
+  // other way, from an XYZ PCS to the nearest name, iccDEV refuses.
+  GoldenCase('named>v2-rgb-matrix-trc.relative', [
+    GoldenStep(_named, 1, isInput: true),
+    GoldenStep(_matrixTrc, 1, isInput: false),
+  ], 'nmcl'),
 ];
 
 /// The colour names of test/resources/iccdev/cmm-namedcolor-v4.icc.

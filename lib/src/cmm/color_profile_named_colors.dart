@@ -15,8 +15,9 @@ final class ColorProfileNamedColor {
   /// The full name: the profile's prefix, the colour's name and the suffix.
   final String name;
 
-  /// The PCS value in the encoding of the API: v4 Lab (L/100, (a+128)/255,
-  /// (b+128)/255) or plain XYZ.
+  /// The value in the PCS of the named colour profile, in the encoding of
+  /// the API: v4 Lab (L/100, (a+128)/255, (b+128)/255) or plain XYZ. See
+  /// [pcsIn] for the value in a given PCS.
   final Float64List pcs;
 
   /// The colour in CIELAB (L* 0 to 100, a* and b*).
@@ -33,16 +34,42 @@ final class ColorProfileNamedColor {
     required this.lab,
     required this.device,
   });
+
+  /// The colour as a PCS value of [space], Lab or XYZ, in the encoding of
+  /// the API: v4 Lab (L/100, (a+128)/255, (b+128)/255) or plain XYZ.
+  ///
+  /// This is the value to give to a chain whose first profile has that PCS
+  /// ([ColorProfileHeader.resolvedPcs]), whatever the PCS of the named
+  /// colour profile. Throws a [BadSpaceLinkException] for any other colour
+  /// space.
+  Float64List pcsIn(ColorSpaceSignature space) => switch (space) {
+    ColorSpaceSignature.icSigLabData => Float64List.fromList([
+      lab[0] / 100,
+      (lab[1] + 128) / 255,
+      (lab[2] + 128) / 255,
+    ]),
+    ColorSpaceSignature.icSigXYZData => _labToXyz(lab),
+    _ => throw const BadSpaceLinkException(),
+  };
+
+  static Float64List _labToXyz(Float64List lab) {
+    final xyz = Float64List(3);
+    ColorProfilePCSUtils.icLabToXYZ(xyz, lab: lab);
+    return xyz;
+  }
 }
 
 /// The colours of a named colour profile (its namedColor2Type tag), with the
 /// lookups of iccDEV's CIccTagNamedColor2: by name, and the nearest colour
 /// to a PCS value.
 ///
-/// To convert a named colour, convert its [ColorProfileNamedColor.pcs] from
-/// the PCS with the other profiles, for example with
+/// To convert a named colour, give its PCS value to the other profiles, used
+/// from the PCS: a chain from
 /// `ColorProfileCmm.buildTransformationsFromProfiles(profiles,
-/// sourceIsPcs: true)`.
+/// sourceIsPcs: true)` takes [ColorProfileNamedColor.pcsIn] of the PCS of the
+/// first of them. [ColorProfileNamedColor.pcs] is the value in the PCS of
+/// the named colour profile, which need not be the same: most named colour
+/// profiles use Lab and most display profiles XYZ.
 @immutable
 final class ColorProfileNamedColors {
   /// The PCS of the profile, Lab or XYZ.
@@ -132,10 +159,22 @@ final class ColorProfileNamedColors {
 
   /// The colour nearest to [pcsValue], a PCS value in the encoding of the
   /// API, by CIE76 colour difference; the first of equally near colours.
-  /// Throws a [StateError] if the profile has no colours.
-  ColorProfileNamedColor nearest(List<double> pcsValue) {
+  ///
+  /// [space] is the colour space of [pcsValue], Lab or XYZ: the PCS of the
+  /// profile the value comes from. By default it is the PCS of this
+  /// profile. Throws a [BadSpaceLinkException] for any other colour space
+  /// and a [StateError] if the profile has no colours.
+  ColorProfileNamedColor nearest(
+    List<double> pcsValue, {
+    ColorSpaceSignature? space,
+  }) {
+    final valueSpace = space ?? pcs;
+    if (valueSpace != ColorSpaceSignature.icSigLabData &&
+        valueSpace != ColorSpaceSignature.icSigXYZData) {
+      throw const BadSpaceLinkException();
+    }
     if (colors.isEmpty) throw StateError('The profile has no named colours');
-    final lab = _toLab(pcsValue, pcs);
+    final lab = _toLab(pcsValue, valueSpace);
     var best = colors.first;
     var bestDistance = double.infinity;
     for (final color in colors) {

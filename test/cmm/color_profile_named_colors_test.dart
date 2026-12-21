@@ -79,6 +79,55 @@ void main() {
       expect(named['P Black S']!.lab, [0, 0, 0]);
     });
 
+    test('give their value in either PCS', () {
+      final white = named['P White S']!;
+      expect(
+        white.pcsIn(ColorSpaceSignature.icSigXYZData)[1],
+        closeTo(1, 1e-9),
+      );
+      final lab = white.pcsIn(ColorSpaceSignature.icSigLabData);
+      expect(lab[0], closeTo(1, 1e-4));
+      expect(lab[1], closeTo(128 / 255, 1e-4));
+      expect(lab[2], closeTo(128 / 255, 1e-4));
+      final mid = named['P Mid S']!;
+      final xyz = mid.pcsIn(ColorSpaceSignature.icSigXYZData);
+      for (var i = 0; i < 3; ++i) {
+        expect(xyz[i], closeTo(mid.pcs[i], 1e-9));
+      }
+      expect(
+        () => mid.pcsIn(ColorSpaceSignature.icSigRgbData),
+        throwsA(isA<BadSpaceLinkException>()),
+      );
+    });
+
+    test('find the colour nearest to a Lab value', () {
+      // L* 50 is nearest to the mid gray, L* 97 to the white.
+      expect(
+        named.nearest([
+          0.5,
+          128 / 255,
+          128 / 255,
+        ], space: ColorSpaceSignature.icSigLabData).name,
+        'P Mid S',
+      );
+      expect(
+        named.nearest([
+          0.97,
+          128 / 255,
+          128 / 255,
+        ], space: ColorSpaceSignature.icSigLabData).name,
+        'P White S',
+      );
+      expect(
+        () => named.nearest([
+          0.5,
+          0.5,
+          0.5,
+        ], space: ColorSpaceSignature.icSigRgbData),
+        throwsA(isA<BadSpaceLinkException>()),
+      );
+    });
+
     test('find the colour nearest to an XYZ value', () {
       expect(named.nearest([0.9, 0.95, 0.8]).name, 'P White S');
       expect(named.nearest([0.19, 0.18, 0.13]).name, 'P Mid S');

@@ -66,6 +66,9 @@ class ColorProfileHeader {
   ColorSpaceSignature get resolvedColorSpace =>
       resolveColorSpaceSignature(colorSpace);
 
+  /// Resolved profile connection space
+  ColorSpaceSignature get resolvedPcs => resolveColorSpaceSignature(pcs);
+
   /// Resolved platform
   PlatformSignature get resolvedPlatform => resolvePlatform(platform);
 

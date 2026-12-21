@@ -52,7 +52,9 @@ Values are `Float64List`s:
 - XYZ as plain values, relative to the D50 white (0.9642, 1, 0.8249).
 
 Named colour profiles are read with `ColorProfileNamedColors.fromProfile`,
-which looks colours up by name and finds the nearest name to a PCS value.
+which looks colours up by name and finds the nearest name to a PCS value. To
+convert a named colour, give `pcsIn(profile.header.resolvedPcs)` to a chain
+that starts from the PCS of `profile`.
 Gamut checks and soft proofing use `ColorProfileTransformLutType.gamut` and
 `ColorProfileTransformLutType.preview` with `ColorProfileTransform.create`.
 
