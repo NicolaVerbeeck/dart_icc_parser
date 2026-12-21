@@ -28,6 +28,7 @@ void main() {
     test('sf32', () {
       final tag = _tag(sf32Type([1.0479, 0.0229, -0.0502]));
       expect(tag, isA<ColorProfileS15Fixed16ArrayTag>());
+      expect(tag.type, ColorProfileTagType.icSigS15Fixed16ArrayType);
       final values = (tag as ColorProfileS15Fixed16ArrayTag).values;
       expect(values, hasLength(3));
       expect(values[2], closeTo(-0.0502, 1e-4));
@@ -35,6 +36,7 @@ void main() {
 
     test('text', () {
       final tag = _tag(textType('Copyright someone')) as ColorProfileTextTag;
+      expect(tag.type, ColorProfileTagType.icSigTextType);
       expect(tag.text, 'Copyright someone');
     });
 
@@ -42,6 +44,7 @@ void main() {
       final tag = _tag(
         textDescriptionType('A profile'),
       ) as ColorProfileTextDescriptionTag;
+      expect(tag.type, ColorProfileTagType.icSigTextDescriptionType);
       expect(tag.text, 'A profile');
     });
 
@@ -58,10 +61,26 @@ void main() {
       final tag = _tag(
         mlucType([('de', 'DE', 'Ein Profil'), ('en', 'US', 'A profile')]),
       ) as ColorProfileMultiLocalizedUnicodeTag;
+      expect(tag.type, ColorProfileTagType.icSigMultiLocalizedUnicodeType);
       expect(tag.texts, hasLength(2));
       expect(tag.textFor(), 'A profile');
       expect(tag.textFor(language: 'de'), 'Ein Profil');
       expect(tag.textFor(language: 'fr'), 'A profile');
+    });
+
+    test('mluc without the language asked for or English', () {
+      final tag = _tag(
+        mlucType([('de', 'DE', 'Ein Profil'), ('nl', 'BE', 'Een profiel')]),
+      ) as ColorProfileMultiLocalizedUnicodeTag;
+      expect(tag.textFor(), 'Ein Profil');
+      expect(tag.textFor(language: 'nl'), 'Een profiel');
+      expect(tag.textFor(language: 'nl', country: 'NL'), 'Ein Profil');
+    });
+
+    test('mluc without texts', () {
+      final tag = _tag(mlucType([])) as ColorProfileMultiLocalizedUnicodeTag;
+      expect(tag.texts, isEmpty);
+      expect(tag.textFor(), isNull);
     });
 
     test('mluc with a text outside the tag is refused', () {
@@ -74,6 +93,7 @@ void main() {
       final tag = _tag(
         (_header('sig ')..signature('CRT ')).takeBytes(),
       ) as ColorProfileSignatureTag;
+      expect(tag.type, ColorProfileTagType.icSigSignatureType);
       expect(tag.signature, sig('CRT '));
     });
 
@@ -88,6 +108,7 @@ void main() {
               ..u16(5))
             .takeBytes(),
       ) as ColorProfileDateTimeTag;
+      expect(tag.type, ColorProfileTagType.icSigDateTimeType);
       expect(tag.dateTime.year, 2026);
       expect(tag.dateTime.second, 5);
     });
@@ -104,6 +125,7 @@ void main() {
               ..u32(1))
             .takeBytes(),
       ) as ColorProfileMeasurementTag;
+      expect(tag.type, ColorProfileTagType.icSigMeasurementType);
       expect(tag.observer, 1);
       expect(tag.backing.y.value, closeTo(0.2, 1e-4));
       expect(tag.geometry, 2);
@@ -123,6 +145,7 @@ void main() {
               ..u32(1))
             .takeBytes(),
       ) as ColorProfileViewingConditionsTag;
+      expect(tag.type, ColorProfileTagType.icSigViewingConditionsType);
       expect(tag.illuminant.y.value, closeTo(20.3, 1e-4));
       expect(tag.surround.x.value, closeTo(3.9, 1e-4));
       expect(tag.illuminantType, 1);
@@ -141,6 +164,7 @@ void main() {
               ..u16f16(0.06))
             .takeBytes(),
       ) as ColorProfileChromaticityTag;
+      expect(tag.type, ColorProfileTagType.icSigChromaticityType);
       expect(tag.colorantType, 1);
       expect(tag.chromaticities, hasLength(3));
       expect(tag.chromaticities[1].$2, closeTo(0.60, 1e-4));
@@ -157,8 +181,26 @@ void main() {
           ..u16(10000);
       }
       final tag = _tag(w.takeBytes()) as ColorProfileColorantTableTag;
+      expect(tag.type, ColorProfileTagType.icSigColorantTableType);
       expect(tag.colorants.map((c) => c.name), ['Cyan', 'Magenta']);
       expect(tag.colorants[1].pcs, [30000, 20000, 10000]);
+    });
+  });
+
+  group('Basic tag parsers', () {
+    test('refuse the bytes of another type', () {
+      final bytes = (_header('sig ')..signature('CRT ')).takeBytes();
+      expect(
+        () => ColorProfileTextTag.fromBytes(
+          DataStream(
+            data: ByteData.sublistView(bytes),
+            length: bytes.length,
+            offset: 0,
+          ),
+          size: bytes.length,
+        ),
+        throwsA(isA<InvalidSignatureException>()),
+      );
     });
   });
 
