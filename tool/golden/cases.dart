@@ -400,6 +400,19 @@ final List<GoldenCase> goldenCases = [
   GoldenCase('abstract.lab', [
     GoldenStep(_golden('v4-abstract-lab.icc'), 0, isInput: true),
   ], 'Lab '),
+  // An abstract profile with XYZ values takes and gives PCS XYZ: alone,
+  // first and last in a chain.
+  GoldenCase('v2-abstract.xyz', [
+    GoldenStep(_golden('v2-abstract-xyz-lut16.icc'), 0, isInput: true),
+  ], 'XYZ '),
+  GoldenCase('v2-abstract-xyz>srgb-v4.relative', [
+    GoldenStep(_golden('v2-abstract-xyz-lut16.icc'), 0, isInput: true),
+    const GoldenStep(_srgb, 1, isInput: false),
+  ], 'XYZ '),
+  GoldenCase('srgb-v4>v2-abstract-xyz.relative', [
+    const GoldenStep(_srgb, 1, isInput: true),
+    GoldenStep(_golden('v2-abstract-xyz-lut16.icc'), 0, isInput: true),
+  ], 'RGB '),
 
   // Device links: alone, and after an output profile.
   GoldenCase('link-cmyk-cmyk', [

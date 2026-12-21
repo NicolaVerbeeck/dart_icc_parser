@@ -29,6 +29,7 @@ Map<String, Uint8List> syntheticProfiles() => {
   'v2-abstract-lab-lut16.icc': _v2AbstractLabLut16(),
   'v2-lab-space-lut16.icc': _v2LabSpaceLut16(),
   'v2-xyz-space-lut16.icc': _v2XyzSpaceLut16(),
+  'v2-abstract-xyz-lut16.icc': _v2AbstractXyzLut16(),
 };
 
 const _paperWhite = [0.8900, 0.9230, 0.7520];
@@ -822,5 +823,30 @@ Uint8List _v2XyzSpaceLut16() {
         ),
       ),
     );
+  return b.build();
+}
+
+/// A v2 abstract profile with XYZ values: PCS XYZ on both sides, so the
+/// lut16 matrix applies to its input.
+Uint8List _v2AbstractXyzLut16() {
+  final b = IccProfileBuilder(
+    deviceClass: 'abst',
+    colorSpace: 'XYZ ',
+    pcs: 'XYZ ',
+    version: 0x02400000,
+  );
+  _common(b, 'Synthetic v2 abstract XYZ lut16', d50);
+  b.add(
+    'A2B0',
+    lut16Type(
+      matrix: [0.95, 0.05, 0.0, 0.0, 1.0, 0.0, 0.0, 0.05, 0.9],
+      // Dim and warm.
+      clut: Clut.sample(
+        [9, 9, 9],
+        3,
+        (xyz) => [xyz[0] * 0.92, xyz[1] * 0.9, xyz[2] * 0.75],
+      ),
+    ),
+  );
   return b.build();
 }

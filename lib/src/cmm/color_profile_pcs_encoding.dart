@@ -41,20 +41,25 @@ final class ColorProfilePcsEncodingTransform extends ColorProfileTransform {
   /// The conversion needed before [first], the first transform of a chain,
   /// or null if its input needs none.
   ///
-  /// Only values going into the PCS side of [first], when it is used from
-  /// the PCS, are converted. A transform used to the PCS, an abstract one
-  /// included, takes device values in its own encoding, as in iccDEV: Lab
-  /// as the LUT holds it and XYZ in the u1Fixed15 range of LUTs.
+  /// Only PCS values are converted: the input of a transform used from the
+  /// PCS and of an abstract profile. Any other transform used to the PCS
+  /// takes device values in its own encoding, as in iccDEV's
+  /// CIccXform::GetSrcSpace: Lab as the LUT holds it and XYZ in the
+  /// u1Fixed15 range of LUTs.
+  ///
+  /// An abstract profile gets no conversion to the v2 Lab encoding of a
+  /// lut16: iccDEV's ConnectFirst does that only for a transform used from
+  /// the PCS.
   static ColorProfilePcsEncodingTransform? before(
     ColorProfileTransform first,
-  ) => first.isInput
-      ? null
-      : _create(
+  ) => first.pcsAtSource
+      ? _create(
           first,
           first.getSourceColorSpace(),
           toInternal: true,
-          legacyLab: first.useLegacyPCS,
-        );
+          legacyLab: !first.isInput && first.useLegacyPCS,
+        )
+      : null;
 
   /// The conversion needed after [last], the last transform of a chain, or
   /// null if its output needs none.
