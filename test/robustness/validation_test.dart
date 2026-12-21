@@ -1,8 +1,6 @@
 import 'dart:typed_data';
 
 import 'package:icc_parser/icc_parser.dart';
-import 'package:icc_parser/src/types/tag/color_profile_tags.dart';
-import 'package:icc_parser/src/types/tag/color_profile_unknown_tag.dart';
 import 'package:test/test.dart';
 
 import '../support/icc_profile_builder.dart';
@@ -73,17 +71,25 @@ void main() {
     });
 
     test('keeps tags of unknown types as bytes', () {
-      final builder = IccProfileBuilder(
-        deviceClass: 'mntr',
-        colorSpace: 'RGB ',
-        pcs: 'XYZ ',
-      )..add('desc', mlucType([('en', 'US', 'Hello')]));
+      final builder =
+          IccProfileBuilder(
+            deviceClass: 'mntr',
+            colorSpace: 'RGB ',
+            pcs: 'XYZ ',
+          )..add(
+            'desc',
+            (ByteWriter()
+                  ..signature('zzzz')
+                  ..u32(0)
+                  ..u32(42))
+                .takeBytes(),
+          );
       final tag = _parse(builder.build())
           .findTag(ICCColorProfileTag.icSigProfileDescriptionTag);
       expect(tag, isA<ColorProfileUnknownTag>());
       final unknown = tag! as ColorProfileUnknownTag;
-      expect(unknown.typeSignature, sig('mluc'));
-      expect(unknown.data.length, greaterThan(16));
+      expect(unknown.typeSignature, sig('zzzz'));
+      expect(unknown.data, hasLength(12));
     });
   });
 

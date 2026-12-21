@@ -161,6 +161,65 @@ void main() {
     });
   });
 
+  group('Gray profiles', () {
+    ColorProfile gray(String pcs, {bool withCurve = true}) {
+      final builder = IccProfileBuilder(
+        deviceClass: 'mntr',
+        colorSpace: 'GRAY',
+        pcs: pcs,
+      )..add('wtpt', xyzType([d50]));
+      if (withCurve) builder.add('kTRC', curvGammaType(2));
+      return _parse(builder.build());
+    }
+
+    test('gray to XYZ scales the PCS white by the curve value', () {
+      final steps = cmm.buildTransformations([
+        _create(gray('XYZ '), isInput: true),
+      ]);
+      final xyz = cmm.apply(steps, Float64List.fromList([0.5]));
+      expect(xyz[0], closeTo(0.9642 * 0.25, 1e-4));
+      expect(xyz[1], closeTo(0.25, 1e-4));
+      expect(xyz[2], closeTo(0.8249 * 0.25, 1e-4));
+    });
+
+    test('XYZ to gray reads Y through the inverse curve', () {
+      final steps = cmm.buildTransformations([
+        _create(gray('XYZ '), isInput: false),
+      ]);
+      final g = cmm.apply(steps, Float64List.fromList([0.24, 0.25, 0.2]));
+      expect(g, hasLength(1));
+      expect(g[0], closeTo(0.5, 1e-3));
+    });
+
+    test('a gray profile without a gray TRC is refused', () {
+      expect(
+        () => _create(gray('XYZ ', withCurve: false), isInput: true),
+        throwsA(isA<MissingTagException>()),
+      );
+    });
+
+    test('a gray profile with another PCS is refused', () {
+      expect(
+        () => _create(gray('GRAY'), isInput: true),
+        throwsA(isA<BadSpaceLinkException>()),
+      );
+    });
+  });
+
+  test('a named colour profile points to ColorProfileNamedColors', () {
+    final named = _load('test/resources/iccdev/cmm-namedcolor-v4.icc');
+    expect(
+      () => _create(named, isInput: true),
+      throwsA(
+        isA<UnsupportedProfileException>().having(
+          (e) => e.message,
+          'message',
+          contains('ColorProfileNamedColors'),
+        ),
+      ),
+    );
+  });
+
   group('buildTransformationsFromProfiles', () {
     test('alternates directions: RGB to CMYK to RGB', () {
       final steps = cmm.buildTransformationsFromProfiles([

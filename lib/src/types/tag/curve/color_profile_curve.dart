@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:icc_parser/src/utils/signature.dart';
 import 'package:icc_parser/src/error.dart';
 import 'package:icc_parser/src/types/tag/color_profile_tag.dart';
@@ -30,6 +32,16 @@ abstract class ColorProfileCurve implements ColorProfileTag {
   }
 
   double apply(double value);
+
+  /// A sampled curve of 2048 entries that undoes this one, for output
+  /// transforms, as iccDEV's GetInvCurve builds.
+  ColorProfileTagCurve inverted() {
+    final lut = Float64List(2048);
+    for (var i = 0; i < 2048; ++i) {
+      lut[i] = find(i / 2047);
+    }
+    return ColorProfileTagCurve(lut);
+  }
 
   double find(double value) =>
       findValue(value: value, p0: 0, v0: apply(0), p1: 1, v1: apply(1));

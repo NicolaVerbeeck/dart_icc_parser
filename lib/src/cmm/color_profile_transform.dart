@@ -1,10 +1,13 @@
 import 'dart:typed_data';
 
+import 'package:icc_parser/src/cmm/color_profile_bpc.dart';
 import 'package:icc_parser/src/cmm/color_profile_cmm.dart';
 import 'package:icc_parser/src/cmm/color_profile_pcs.dart';
 import 'package:icc_parser/src/cmm/color_profile_transform_3d.dart';
 import 'package:icc_parser/src/cmm/color_profile_transform_4d.dart';
 import 'package:icc_parser/src/cmm/color_profile_transform_matrix_trc.dart';
+import 'package:icc_parser/src/cmm/color_profile_transform_monochrome.dart';
+import 'package:icc_parser/src/cmm/color_profile_transform_nd.dart';
 import 'package:icc_parser/src/cmm/enums.dart';
 import 'package:icc_parser/src/color_profile.dart';
 import 'package:icc_parser/src/error.dart';
@@ -14,6 +17,7 @@ import 'package:icc_parser/src/types/tag/color_profile_tags.dart';
 import 'package:icc_parser/src/types/tag/lut/color_profile_mbb.dart';
 import 'package:icc_parser/src/types/tag/lut/color_profile_tag_lut16.dart';
 import 'package:icc_parser/src/types/tag/lut/color_profile_tag_lut8.dart';
+import 'package:icc_parser/src/types/tag/xyz/color_profile_xyz_tag.dart';
 import 'package:meta/meta.dart';
 
 /// A color space transformation holder based on a [ColorProfile].
@@ -34,6 +38,15 @@ abstract class ColorProfileTransform {
   /// The optional PCS offset.
   final Float64List? pcsOffset;
 
+  /// Which tags the transform uses: colour, gamut or preview.
+  final ColorProfileTransformLutType lutType;
+
+  /// For a preview transform in absolute colorimetric intent, the scale from
+  /// relative to absolute colorimetric of the PCS it gives (media white over
+  /// PCS white, without offset); null otherwise. As iccDEV's
+  /// m_PCSPreviewDstScale.
+  final Float64List? previewDestinationScale;
+
   /// Create a new [ColorProfileTransform].
   const ColorProfileTransform({
     required this.profile,
@@ -41,6 +54,8 @@ abstract class ColorProfileTransform {
     required this.isInput,
     required this.pcsScale,
     required this.pcsOffset,
+    this.lutType = ColorProfileTransformLutType.color,
+    this.previewDestinationScale,
   });
 
   /// Apply the transformation to the [source] using extra information from [step]
@@ -58,6 +73,7 @@ abstract class ColorProfileTransform {
     required ColorProfileInterpolation interpolation,
     required ColorProfileTransformLutType lutType,
     required bool useD2BTags,
+    bool blackPointCompensation = false,
   }) {
     var renderIntent = intent;
     var input = isInput;
@@ -71,6 +87,11 @@ abstract class ColorProfileTransform {
         // An abstract profile goes from PCS to PCS, through its A2B0 tag.
         input = true;
         renderIntent = ColorProfileRenderingIntent.perceptual;
+      case DeviceClass.namedColor:
+        throw const UnsupportedProfileException(
+          'A named colour profile converts colour names, not colour values: '
+          'read it with ColorProfileNamedColors',
+        );
       // ignore: no_default_cases
       default:
         break;
@@ -83,10 +104,18 @@ abstract class ColorProfileTransform {
           intent: renderIntent,
           interpolation: interpolation,
           useD2BTags: useD2BTags,
+          blackPointCompensation: blackPointCompensation,
         );
-      // ignore: no_default_cases, unreachable_switch_default
-      default:
-        throw ArgumentError('Unsupported lut type: $lutType');
+      case ColorProfileTransformLutType.gamut:
+      case ColorProfileTransformLutType.preview:
+        return _createGamutOrPreview(
+          profile: profile,
+          lutType: lutType,
+          intent: renderIntent,
+          interpolation: interpolation,
+          blackPointCompensation: blackPointCompensation,
+          useD2BTags: useD2BTags,
+        );
     }
   }
 
@@ -106,17 +135,23 @@ abstract class ColorProfileTransform {
     Float64List source,
     ColorProfileTransformationStep step,
   ) {
-    if (doAdjustPCS && isInput && step.useDestinationPCSConversion) {
-      return adjustPCS(source);
+    if (adjustsPcsOut && step.useDestinationPCSConversion) {
+      return adjustPCS(source, scale: outPcsScale, offset: outPcsOffset);
     }
     return source;
   }
 
-  /// Adjusts the first 3 values of [source], a PCS colour, and returns them.
+  /// Adjusts the first 3 values of [source], a PCS colour, and returns them:
+  /// in XYZ, times [scale] plus [offset], which default to [pcsScale] and
+  /// [pcsOffset].
   @protected
-  Float64List adjustPCS(Float64List source) {
-    assert(pcsScale != null);
-    assert(pcsOffset != null);
+  Float64List adjustPCS(
+    Float64List source, {
+    Float64List? scale,
+    Float64List? offset,
+  }) {
+    final s = scale ?? pcsScale!;
+    final o = offset ?? pcsOffset!;
 
     final space = resolveColorSpaceSignature(profile.header.pcs);
 
@@ -137,9 +172,9 @@ abstract class ColorProfileTransform {
       dest[2] = source[2];
     }
 
-    dest[0] = dest[0] * pcsScale![0] + pcsOffset![0];
-    dest[1] = dest[1] * pcsScale![1] + pcsOffset![1];
-    dest[2] = dest[2] * pcsScale![2] + pcsOffset![2];
+    dest[0] = dest[0] * s[0] + o[0];
+    dest[1] = dest[1] * s[1] + o[1];
+    dest[2] = dest[2] * s[2] + o[2];
 
     if (space == ColorSpaceSignature.icSigLabData) {
       if (useLegacyPCS) {
@@ -147,10 +182,6 @@ abstract class ColorProfileTransform {
       } else {
         ColorProfilePCSUtils.xyzToLab(source: dest, dest: dest, noClip: true);
       }
-    } else {
-      dest[0] = dest[0].clamp(0, double.maxFinite);
-      dest[1] = dest[1].clamp(0, double.maxFinite);
-      dest[2] = dest[2].clamp(0, double.maxFinite);
     }
     return dest;
   }
@@ -169,9 +200,30 @@ abstract class ColorProfileTransform {
   bool get pcsAtSource => !isInput || isAbstract;
 
   /// Whether the values this transform gives are PCS values: true when it is
-  /// used to the PCS, except for a device link, which gives device values.
+  /// used to the PCS, except for a device link, which gives device values,
+  /// and for a preview transform, which goes from PCS to PCS.
   bool get pcsAtDestination =>
-      isInput && profile.header.resolvedDeviceClass != DeviceClass.link;
+      lutType == ColorProfileTransformLutType.preview ||
+      (isInput && profile.header.resolvedDeviceClass != DeviceClass.link);
+
+  /// Whether a PCS adjustment applies to the PCS values this transform
+  /// gives: when it is used to the PCS, and for a preview transform in
+  /// absolute colorimetric intent.
+  bool get adjustsPcsOut =>
+      (doAdjustPCS && isInput) || previewDestinationScale != null;
+
+  /// The scale of the adjustment of the PCS values this transform gives.
+  /// See [adjustsPcsOut].
+  Float64List get outPcsScale => previewDestinationScale ?? pcsScale!;
+
+  /// The offset of the adjustment of the PCS values this transform gives.
+  /// See [adjustsPcsOut].
+  Float64List get outPcsOffset =>
+      previewDestinationScale != null ? Float64List(3) : pcsOffset!;
+
+  /// Whether the PCS adjustment applies to the PCS values this transform
+  /// takes, that is when it is used from the PCS.
+  bool get adjustsPcsIn => doAdjustPCS && !isInput;
 
   /// lut8 and lut16 tags apply their matrix to XYZ input only.
   static ColorProfileMBB _forInputSpace(
@@ -186,6 +238,91 @@ abstract class ColorProfileTransform {
       final ColorProfileTagLut8 lut => lut.withXyzInput(),
       _ => tag,
     };
+  }
+
+  /// A gamut or preview transform, as iccDEV's CIccXform::Create: a 3D LUT
+  /// from the PCS, through the gamut tag or the preview tag of the intent.
+  static ColorProfileTransform _createGamutOrPreview({
+    required ColorProfile profile,
+    required ColorProfileTransformLutType lutType,
+    required ColorProfileRenderingIntent intent,
+    required ColorProfileInterpolation interpolation,
+    required bool blackPointCompensation,
+    required bool useD2BTags,
+  }) {
+    final ICCColorProfileTag signature;
+    ColorProfileTag? tag;
+    if (lutType == ColorProfileTransformLutType.gamut) {
+      signature = ICCColorProfileTag.icSigGamutTag;
+      tag = profile.findTag(signature);
+    } else {
+      // Absolute colorimetric uses the relative colorimetric preview tag.
+      signature = ICCColorProfileTag.icSigPreview0Tag.offsetWithIntent(intent);
+      tag = profile.findTag(signature);
+      tag ??= profile.findTag(ICCColorProfileTag.icSigPreview0Tag);
+    }
+    if (tag == null) throw MissingTagException(signature);
+    _requireLut(tag);
+    final pcs = resolveColorSpaceSignature(profile.header.pcs);
+    if (!isSpacePCS(pcs)) throw const BadSpaceLinkException();
+    final params = _begin(
+      intent: intent,
+      blackPointCompensation: blackPointCompensation,
+      useD2BTags: useD2BTags,
+      profile: profile,
+      hasPerceptualHandling: true,
+      isInput: false,
+    );
+    // In absolute colorimetric intent, the PCS coming out of a preview goes
+    // back from relative to absolute colorimetric, as in iccDEV's
+    // CIccXform::Begin and GetDstPcsAdjust.
+    final previewDestinationScale =
+        lutType == ColorProfileTransformLutType.preview &&
+            intent == ColorProfileRenderingIntent.icAbsoluteColorimetric
+        ? _absoluteScale(profile, isInput: true)
+        : null;
+    return _createTransformFromTypeAndTag(
+      type: ColorProfileTransformType.transform3D,
+      previewDestinationScale: previewDestinationScale,
+      tag: tag,
+      tagInputSpace: pcs,
+      tagOutputSpace: lutType == ColorProfileTransformLutType.gamut
+          ? ColorSpaceSignature.icSigGamutData
+          : pcs,
+      profile: profile,
+      doAdjustPCS: params.adjustPCS,
+      isInput: false,
+      srcPCSConversion: true,
+      dstPCSConversion: true,
+      pcsScale: params.pcsScale,
+      pcsOffset: params.pcsOffset,
+      interpolation: interpolation,
+      lutType: lutType,
+    );
+  }
+
+  static ColorProfileTransform _createMonochrome(
+    ColorProfile profile, {
+    required bool isInput,
+    required ColorProfileRenderingIntent intent,
+    required bool blackPointCompensation,
+    required bool useD2BTags,
+  }) {
+    final params = _begin(
+      intent: intent,
+      blackPointCompensation: blackPointCompensation,
+      useD2BTags: useD2BTags,
+      profile: profile,
+      hasPerceptualHandling: false,
+      isInput: isInput,
+    );
+    return ColorProfileTransformMonochrome.create(
+      profile: profile,
+      doAdjustPCS: params.adjustPCS,
+      isInput: isInput,
+      pcsScale: params.pcsScale,
+      pcsOffset: params.pcsOffset,
+    );
   }
 
   /// A D2Bx or B2Dx tag this library can use, or null to fall back to the
@@ -214,6 +351,8 @@ abstract class ColorProfileTransform {
     required Float64List? pcsScale,
     required Float64List? pcsOffset,
     required ColorProfileInterpolation interpolation,
+    ColorProfileTransformLutType lutType = ColorProfileTransformLutType.color,
+    Float64List? previewDestinationScale,
   }) {
     final lut = _forInputSpace(tag as ColorProfileMBB, tagInputSpace);
     // The LUT must connect the colour spaces it is used between, as iccDEV
@@ -221,6 +360,7 @@ abstract class ColorProfileTransform {
     final inputs = switch (type) {
       ColorProfileTransformType.transform3D => 3,
       ColorProfileTransformType.transform4D => 4,
+      ColorProfileTransformType.transformND => tagInputSpace.numSamples,
     };
     final outputs = tagOutputSpace.numSamples;
     if (lut.inputChannelCount != inputs ||
@@ -241,9 +381,20 @@ abstract class ColorProfileTransform {
           pcsOffset: pcsOffset,
           pcsScale: pcsScale,
           interpolation: interpolation,
+          lutType: lutType,
+          previewDestinationScale: previewDestinationScale,
         );
       case ColorProfileTransformType.transform4D:
         return ColorProfileTransform4DLut.fromTag(
+          tag: lut,
+          profile: profile,
+          doAdjustPCS: doAdjustPCS,
+          isInput: isInput,
+          pcsOffset: pcsOffset,
+          pcsScale: pcsScale,
+        );
+      case ColorProfileTransformType.transformND:
+        return ColorProfileTransformNDLut.fromTag(
           tag: lut,
           profile: profile,
           doAdjustPCS: doAdjustPCS,
@@ -260,6 +411,7 @@ abstract class ColorProfileTransform {
     required ColorProfileRenderingIntent intent,
     required ColorProfileInterpolation interpolation,
     required bool useD2BTags,
+    required bool blackPointCompensation,
   }) {
     const useColorimetricTags = true;
     ColorProfileTag? tag;
@@ -284,6 +436,8 @@ abstract class ColorProfileTransform {
             ColorSpaceSignature.icSigRgbData) {
           final params = _begin(
             intent: intent,
+            blackPointCompensation: blackPointCompensation,
+            useD2BTags: useD2BTags,
             profile: profile,
             hasPerceptualHandling: false,
             isInput: isInput,
@@ -297,7 +451,13 @@ abstract class ColorProfileTransform {
           );
         } else if (profile.header.resolvedColorSpace ==
             ColorSpaceSignature.icSigGrayData) {
-          // TODO Implement
+          return _createMonochrome(
+            profile,
+            isInput: isInput,
+            intent: intent,
+            blackPointCompensation: blackPointCompensation,
+            useD2BTags: useD2BTags,
+          );
         }
       }
       if (tag == null) {
@@ -308,25 +468,17 @@ abstract class ColorProfileTransform {
       _requireLut(tag);
       final params = _begin(
         intent: intent,
+        blackPointCompensation: blackPointCompensation,
+        useD2BTags: useD2BTags,
         profile: profile,
         hasPerceptualHandling: true,
         isInput: isInput,
       );
-      final transformType = switch (profile.header.resolvedColorSpace) {
-        ColorSpaceSignature.icSigXYZData ||
-        ColorSpaceSignature.icSigLabData ||
-        ColorSpaceSignature.icSigLuvData ||
-        ColorSpaceSignature.icSigYCbCrData ||
-        ColorSpaceSignature.icSigYxyData ||
-        ColorSpaceSignature.icSigRgbData ||
-        ColorSpaceSignature.icSigHsvData ||
-        ColorSpaceSignature.icSigHlsData ||
-        ColorSpaceSignature.icSigCmyData ||
-        ColorSpaceSignature.icSig3colorData =>
-          ColorProfileTransformType.transform3D,
-        ColorSpaceSignature.icSig4colorData ||
-        ColorSpaceSignature.icSigCmykData =>
-          ColorProfileTransformType.transform4D,
+      final channels = profile.header.resolvedColorSpace.numSamples;
+      final transformType = switch (channels) {
+        3 => ColorProfileTransformType.transform3D,
+        4 => ColorProfileTransformType.transform4D,
+        >= 1 && <= 15 => ColorProfileTransformType.transformND,
         _ => throw UnsupportedProfileException(
           'LUT transforms from ${profile.header.resolvedColorSpace} are not '
           'supported',
@@ -367,6 +519,8 @@ abstract class ColorProfileTransform {
           ColorSpaceSignature.icSigRgbData) {
         final params = _begin(
           intent: intent,
+          blackPointCompensation: blackPointCompensation,
+          useD2BTags: useD2BTags,
           profile: profile,
           hasPerceptualHandling: false,
           isInput: isInput,
@@ -380,7 +534,13 @@ abstract class ColorProfileTransform {
         );
       } else if (profile.header.resolvedColorSpace ==
           ColorSpaceSignature.icSigGrayData) {
-        // TODO Implement
+        return _createMonochrome(
+          profile,
+          isInput: isInput,
+          intent: intent,
+          blackPointCompensation: blackPointCompensation,
+          useD2BTags: useD2BTags,
+        );
       }
     }
     if (tag == null) {
@@ -394,6 +554,8 @@ abstract class ColorProfileTransform {
       case ColorSpaceSignature.icSigLabData:
         final params = _begin(
           intent: intent,
+          blackPointCompensation: blackPointCompensation,
+          useD2BTags: useD2BTags,
           profile: profile,
           hasPerceptualHandling: true,
           isInput: isInput,
@@ -435,11 +597,32 @@ abstract class ColorProfileTransform {
     required ColorProfile profile,
     required bool hasPerceptualHandling,
     required bool isInput,
+    required bool blackPointCompensation,
+    required bool useD2BTags,
   }) {
+    if (blackPointCompensation) {
+      // Black point compensation replaces the adjustment of the intent.
+      final factors = blackPointCompensationFactors(
+        profile,
+        isInput: isInput,
+        intent: intent,
+        useD2BTags: useD2BTags,
+      );
+      return (
+        adjustPCS: true,
+        pcsScale: factors.scale,
+        pcsOffset: factors.offset,
+      );
+    }
     var adjustPCS = false;
     Float64List? pcsScale;
     Float64List? pcsOffset;
-    if (intent == ColorProfileRenderingIntent.perceptual &&
+    if (intent == ColorProfileRenderingIntent.icAbsoluteColorimetric) {
+      final absolute = _absoluteScale(profile, isInput: isInput);
+      if (absolute != null) {
+        return (adjustPCS: true, pcsScale: absolute, pcsOffset: Float64List(3));
+      }
+    } else if (intent == ColorProfileRenderingIntent.perceptual &&
         (profile.isVersion2 || !hasPerceptualHandling)) {
       final space = resolveColorSpaceSignature(profile.header.pcs);
       if (isSpacePCS(space) &&
@@ -469,8 +652,60 @@ abstract class ColorProfileTransform {
     return (adjustPCS: adjustPCS, pcsScale: pcsScale, pcsOffset: pcsOffset);
   }
 
+  /// The PCS white of profiles below version 5, as iccDEV's icD50XYZ.
+  static const _d50 = [0.9642, 1.0, 0.8249];
+
+  /// The PCS scale of absolute colorimetric intent, as in iccDEV's
+  /// CIccXform::Begin: from the PCS white to the media white point of the
+  /// profile, or back for an output transform.
+  ///
+  /// The PCS white is D50 for profiles below version 5, whatever their
+  /// header says, and the header illuminant from version 5
+  /// (CIccProfile::getNormIlluminantXYZ). A profile without a media white
+  /// point tag uses its header illuminant instead (getMediaWhiteXYZ), which
+  /// makes the intent the same as relative colorimetric.
+  static Float64List? _absoluteScale(
+    ColorProfile profile, {
+    required bool isInput,
+  }) {
+    final tag = profile.findTag(ICCColorProfileTag.icSigMediaWhitePointTag);
+    final illuminant = profile.header.illuminant;
+    final mediaWhite = tag is ColorProfileXYZTag && tag.xyz.isNotEmpty
+        ? tag.xyz[0]
+        : illuminant;
+    final media = [mediaWhite.x.value, mediaWhite.y.value, mediaWhite.z.value];
+    final white = profile.header.version.value < 0x05000000
+        ? _d50
+        : [illuminant.x.value, illuminant.y.value, illuminant.z.value];
+    if (media[0] == white[0] && media[1] == white[1] && media[2] == white[2]) {
+      return null;
+    }
+    if (!isSpacePCS(resolveColorSpaceSignature(profile.header.pcs))) {
+      return null;
+    }
+    final scale = Float64List(3);
+    for (var i = 0; i < 3; ++i) {
+      if (media[i] == 0 || white[i] == 0) {
+        throw const IccFormatException(
+          'The media white point and the PCS '
+          'illuminant must not be 0 for absolute colorimetric intent',
+        );
+      }
+      scale[i] = isInput ? media[i] / white[i] : white[i] / media[i];
+    }
+    return scale;
+  }
+
   /// Gets the color space of the transformation's destination.
   ColorSpaceSignature getDestinationColorSpace() {
+    switch (lutType) {
+      case ColorProfileTransformLutType.gamut:
+        return ColorSpaceSignature.icSigGamutData;
+      case ColorProfileTransformLutType.preview:
+        return resolveColorSpaceSignature(profile.header.pcs);
+      case ColorProfileTransformLutType.color:
+        break;
+    }
     if (isInput) {
       return resolveColorSpaceSignature(profile.header.pcs);
     } else {

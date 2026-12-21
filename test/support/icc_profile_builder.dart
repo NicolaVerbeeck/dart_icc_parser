@@ -588,6 +588,39 @@ Uint8List pseqType(List<String> descriptions, {required bool v4}) {
   return w.takeBytes();
 }
 
+/// Encodes a namedColor2Type (ncl2). Each colour is its root name, its 3
+/// PCS values and its device values, all as stored (0 to 65535). Every
+/// colour needs the same number of device values.
+Uint8List namedColor2Type(
+  List<(String, List<int>, List<int>)> colors, {
+  String prefix = '',
+  String suffix = '',
+  int vendorFlags = 0,
+  int? deviceCount,
+}) {
+  final w = ByteWriter()
+    ..signature('ncl2')
+    ..u32(0)
+    ..u32(vendorFlags)
+    ..u32(colors.length)
+    ..u32(deviceCount ?? (colors.isEmpty ? 0 : colors.first.$3.length));
+  void name(String value) {
+    final bytes = latin1.encode(value);
+    w
+      ..bytes(bytes)
+      ..zeros(32 - bytes.length);
+  }
+
+  name(prefix);
+  name(suffix);
+  for (final (root, pcs, device) in colors) {
+    name(root);
+    pcs.forEach(w.u16);
+    device.forEach(w.u16);
+  }
+  return w.takeBytes();
+}
+
 Uint8List _utf16be(String text) {
   final w = ByteWriter();
   text.codeUnits.forEach(w.u16);
